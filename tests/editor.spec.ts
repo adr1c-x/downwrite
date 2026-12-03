@@ -131,20 +131,16 @@ test('Visual asks before editing Markdown it would change, and keeps the file ex
   const chooser = page.waitForEvent('filechooser'); await page.getByRole('button', { name: /Open file/ }).click();
   await (await chooser).setFiles({ name: 'advanced.md', mimeType: 'text/markdown', buffer: Buffer.from(input) });
   const visual = page.getByRole('textbox', { name: 'Visual document' });
-  await expect(page.getByText('Read-only: editing here would change this file. YAML front matter on line 1 turns into a heading; HTML (comments) on line 5 is removed.')).toBeVisible();
+  await expect(page.locator('.syntax-notice')).toContainText('Read-only: Using the visual editor will remove unsupported content. 2 unsupported elements, including YAML front matter on line 1, would be removed.'); await expect(page.locator('.syntax-notice strong')).toHaveText('Read-only:');
   await expect(visual).toHaveAttribute('contenteditable', 'false');
-  await page.getByRole('button', { name: 'Edit Anyway…' }).click();
-  await expect(page.getByRole('dialog', { name: 'Edit in Visual anyway?' })).toBeVisible();
-  await page.getByRole('button', { name: 'Cancel' }).click();
-  await expect(visual).toHaveAttribute('contenteditable', 'false');
-  await page.getByRole('button', { name: 'Open Source' }).click();
+  await page.getByRole('button', { name: 'Edit in Source' }).click();
   await expect(page.getByRole('textbox', { name: 'Markdown source' })).toContainText('title: Preserve me');
   await expect.poll(stored).toBe(input);
   await page.getByRole('button', { name: 'Visual', exact: true }).click();
-  await page.getByRole('button', { name: 'Edit Anyway…' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Edit Anyway' }).click();
+  await page.getByRole('button', { name: 'Edit Anyway' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(visual).toHaveAttribute('contenteditable', 'true');
-  await expect(page.getByText(/Read-only: editing here/)).toHaveCount(0);
+  await expect(page.locator('.syntax-notice')).toHaveCount(0);
   expect(await stored()).toBe(input);
 });
 

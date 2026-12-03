@@ -1,5 +1,5 @@
-:root { font-family: var(--font-sans); --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace; color: var(--text); background: var(--paper); font-synthesis: none; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; color-scheme: light; --paper: var(--background); --surface: var(--sidebar); --text: var(--foreground); --text-secondary: #595959; --text-muted: var(--muted-foreground); --hover: var(--accent); --brand: var(--primary); --brand-bg: #e8f0fb; --selection: #c8dffa; --shadow: 0 8px 26px #00000020, 0 2px 6px #00000012; }
-:root[data-theme='dark'] { color-scheme: dark; --text-secondary: #bcbcbc; --brand-bg: #293c53; --selection: #345579; --shadow: 0 8px 26px #00000060; }
+:root { font-family: var(--font-sans); --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace; color: var(--text); background: var(--paper); font-synthesis: none; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; color-scheme: light; --paper: var(--background); --surface: var(--sidebar); --text: var(--foreground); --text-secondary: #595959; --text-muted: var(--muted-foreground); --hover: var(--accent); --brand: var(--primary); --brand-bg: #e8f0fb; --notice-bg: #fbf4e6; --selection: #c8dffa; --shadow: 0 8px 26px #00000020, 0 2px 6px #00000012; }
+:root[data-theme='dark'] { color-scheme: dark; --text-secondary: #bcbcbc; --brand-bg: #293c53; --notice-bg: color-mix(in srgb, #f28c1a 16%, var(--paper)); --selection: #345579; --shadow: 0 8px 26px #00000060; }
 * { box-sizing: border-box; }
 body { margin: 0; }
 button, a, input { -webkit-tap-highlight-color: transparent; }
@@ -76,7 +76,9 @@ kbd { font-family: inherit; color: var(--text-muted); white-space: nowrap; }
 .find-bar > span { color: var(--text-muted); min-width: 65px; text-align: right; }
 .syntax-notice, .recovery-banner { display: flex; align-items: center; gap: 8px; background: var(--brand-bg); padding: 8px 14px; color: var(--text); font-size: 12px; }
 .syntax-notice > span { margin-right: auto; }
-.syntax-notice button { text-decoration: underline; padding: 2px 5px; flex-shrink: 0; }
+.syntax-notice { background: var(--notice-bg); }
+.syntax-notice strong { font-weight: 600; }
+.syntax-notice button { font-size: inherit; font-weight: 500; text-decoration: none; height: auto; padding: 2px 6px; flex-shrink: 0; }
 .recovery-banner button { display: flex; margin-left: auto; }
 .toast { position: fixed; z-index: 50; left: 50%; transform: translateX(-50%); bottom: 40px; padding: 9px 12px; background: var(--text); color: var(--paper); box-shadow: var(--shadow); border-radius: 5px; font-size: 12px; display: flex; gap: 10px; align-items: center; max-width: min(680px, 85vw); }
 .toast.error { background: #9a3737; color: #fff; }

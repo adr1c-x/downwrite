@@ -225,7 +225,8 @@ html { font-family: var(--ui-font); }
 .slash-menu button.selected small, .slash-menu button.selected .block-glyph { color: inherit; }
 
 /* Document */
-.recovery-banner, .syntax-notice { background: var(--brand-bg); }
+.recovery-banner { background: var(--brand-bg); }
+.syntax-notice { background: var(--notice-bg); }
 .find-bar { background: var(--chrome); border-bottom-color: var(--hairline); }
 .downwrite-document .tableWrapper { border-radius: var(--dialog-radius); }
 

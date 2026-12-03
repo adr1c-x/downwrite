@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Editor } from '@tiptap/core';
 import type { JSONContent } from '@tiptap/core';
-import { describeVisualIssues, editorExtensions, looksLikeMarkdown, visualEditIssues } from './extensions';
+import { editorExtensions, looksLikeMarkdown, summarizeVisualIssues, visualEditIssues } from './extensions';
 
 function editorFor(content: string) { return new Editor({ extensions: editorExtensions(), content, contentType: 'markdown' }); }
 
@@ -51,8 +51,13 @@ describe('the actual Tiptap Markdown schema', () => {
     for (const kept of ['# Hello\n\n**World**', '```html\n<div>example</div>\n```', 'An inline `<video>` example', '<https://example.com>',
       'Text in \\[`devops-workflow.md`\\]', '<initiative>', 'List<string> and a < b', '$$\nx^2\n$$', 'Escaped \\<div> tag'])
       expect(labels(kept)).toEqual([]);
-    expect(describeVisualIssues(visualEditIssues('a\n<div>\nb[^1] c[^2]\n\n[^1]: x\n<kbd>K</kbd>\n<!-- y -->\n<br>'))).toBe(
-      'HTML (<div>, <kbd>, comments…) on lines 2, 6, 7 and 1 more is removed; footnotes on lines 3 and 5 stop working as footnotes');
+  });
+  it('summarizes issues by count and the first element', () => {
+    const summary = (content: string) => summarizeVisualIssues(visualEditIssues(content));
+    expect(summary('Intro\n\n<br>')).toBe('HTML (<br> on line 3) would be removed.');
+    expect(summary('---\ntitle: x\n---\n')).toBe('YAML front matter on line 1 would be removed.');
+    expect(summary('a\n<div>\nb[^1] c[^2]\n\n[^1]: x\n<kbd>K</kbd>\n<!-- y -->')).toBe('6 unsupported elements, including HTML (<div> on line 2), would be removed.');
+    expect(summary('Note[^1]\n\n<!-- y -->')).toBe('2 unsupported elements, including a footnote ([^1] on line 1), would be removed.');
   });
   it('saves text as written instead of as HTML entities', () => {
     for (const markdown of ['**Generalizes** `project-planning/ado`\nText in \\[`devops-workflow.md`\\] ([devops-workflow.md](http://devops-workflow.md))\n<initiative>',

@@ -10,7 +10,7 @@ import type { OpenedFiles, RecentFile } from './files';
 import { isDirty, makeDocument } from './types';
 import type { DiskDocument, DocumentState, EditMode, FileFailure, Session, Theme, TabLayout } from './types';
 import { restoreDocuments } from './session';
-import { describeVisualIssues, visualEditIssues } from './extensions';
+import { visualEditIssues } from './extensions';
 import { useAppMenu } from './appMenu';
 import { actionForKey, reference, referenceKeys } from './shortcuts';
 import type { AppAction } from './shortcuts';
@@ -292,14 +292,10 @@ export default function App() {
     updateDocuments(docs => docs.map(d => d.id === doc.id ? { ...d, mode: mode ?? (d.mode === 'visual' ? 'source' : 'visual') } : d));
   };
 
-  /** Like opening a CSV in a spreadsheet: say what would change, and let the person decide. */
-  const editVisualAnyway = async () => {
-    const doc = documentsRef.current.find(d => d.id === activeRef.current); if (!doc) return;
-    const choice = await ask('Edit in Visual anyway?', `The visual editor can't keep everything in ${doc.name}: ${describeVisualIssues(visualEditIssues(doc.content))}. Nothing changes until you edit, and Undo or closing without saving brings the original back.`, [
-      { value: 'cancel', label: 'Cancel' }, { value: 'source', label: 'Open Source' }, { value: 'visual', label: 'Edit Anyway', danger: true },
-    ]);
-    if (choice === 'source') switchMode('source');
-    if (choice === 'visual') updateDocuments(docs => docs.map(d => d.id === doc.id ? { ...d, visualAnyway: true } : d));
+  /** The banner already says what would be lost, so the person's choice needs no second warning. */
+  const editVisualAnyway = () => {
+    const id = activeRef.current;
+    updateDocuments(docs => docs.map(d => d.id === id ? { ...d, visualAnyway: true } : d));
   };
 
   actions.current = action => {
@@ -390,7 +386,7 @@ export default function App() {
   const activeHistory = history(active);
 
   return <div className="app-shell">
-    <WorkspaceChrome documents={documents} active={active} tabLayout={tabLayout} theme={theme} lineNumbers={lineNumbers} onLineNumbers={() => setLineNumbers(shown => !shown)} dark={dark} saving={saving} canUndo={activeHistory.canUndo} canRedo={activeHistory.canRedo} draftStatus={draftStatus} recovered={recovered} editorHandle={editorHandle} onActivate={activate} onClose={id => { void closeDocument(id); }} onNew={newDocument} onOpen={() => { void open(); }} recent={recent} onOpenRecent={path => { void openRecentFile(path); }} onClearRecent={clearRecentFiles} onSave={() => { void save(); }} onSaveAs={() => { void save(active.id, true); }} onChange={changeContent} onUndo={undo} onRedo={redo} onMode={switchMode} onVisualAnyway={() => { void editVisualAnyway(); }} onTabLayout={setTabLayout} onTheme={setTheme} onShortcuts={() => setHelp(true)} onCheckUpdates={() => { void checkUpdates(false); }} onDismissRecovery={() => setRecovered(0)} />
+    <WorkspaceChrome documents={documents} active={active} tabLayout={tabLayout} theme={theme} lineNumbers={lineNumbers} onLineNumbers={() => setLineNumbers(shown => !shown)} dark={dark} saving={saving} canUndo={activeHistory.canUndo} canRedo={activeHistory.canRedo} draftStatus={draftStatus} recovered={recovered} editorHandle={editorHandle} onActivate={activate} onClose={id => { void closeDocument(id); }} onNew={newDocument} onOpen={() => { void open(); }} recent={recent} onOpenRecent={path => { void openRecentFile(path); }} onClearRecent={clearRecentFiles} onSave={() => { void save(); }} onSaveAs={() => { void save(active.id, true); }} onChange={changeContent} onUndo={undo} onRedo={redo} onMode={switchMode} onVisualAnyway={editVisualAnyway} onTabLayout={setTabLayout} onTheme={setTheme} onShortcuts={() => setHelp(true)} onCheckUpdates={() => { void checkUpdates(false); }} onDismissRecovery={() => setRecovered(0)} />
     {toast && <div className={`toast ${toast.error ? 'error' : ''}`} role="status">{toast.error ? <Circle size={15} /> : <Check size={15} />}<span>{toast.text}</span><button aria-label="Dismiss notification" onClick={() => setToast(null)}><X size={14} /></button></div>}
     {dialog && <SaveDialog dialog={dialog} finish={finishDialog} />}
     <Dialog open={help} onOpenChange={setHelp}>

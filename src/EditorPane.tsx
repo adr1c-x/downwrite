@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { EditorContent, useEditor } from '@tiptap/react';
 import type { Editor } from '@tiptap/core';
 import { Bold, Italic, Strikethrough, Code2, Link2, Table2, ImageIcon, Minus, ChevronDown, Plus, Trash2, Columns3, Rows3, X, ArrowUp, ArrowDown, AlignLeft, AlignCenter, AlignRight } from '@downwrite-icons';
-import { editorExtensions, visualEditIssues, describeVisualIssues, isMarkdownContentChange } from './extensions';
+import { editorExtensions, visualEditIssues, summarizeVisualIssues, isMarkdownContentChange } from './extensions';
 import SourceEditor from './SourceEditor';
 import type { SourceHandle } from './SourceEditor';
 import type { DocumentState, TabLayout } from './types';
@@ -215,7 +215,7 @@ export default forwardRef<EditorHandle, Props>(function EditorPane(props, ref) {
       <div className="editing-area" id="editor-panel" role="tabpanel">
         {props.recoveryNotice}
         {find && props.doc.mode === 'visual' && <div className="find-bar"><Input autoFocus placeholder="Find…" aria-label="Find text" value={query} onChange={event => { setQuery(event.target.value); setMatchIndex(0); }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); goMatch(matchIndex + (event.shiftKey ? -1 : 1)); } if (event.key === 'Escape') setFind(false); }} /><span>{matches.length ? (matchIndex + 1) + ' of ' + matches.length : query ? 'No matches' : ''}</span><Tool label="Previous match" onClick={() => goMatch(matchIndex - 1)}><ArrowUp /></Tool><Tool label="Next match" onClick={() => goMatch(matchIndex + 1)}><ArrowDown /></Tool><Tool label="Close search" onClick={() => setFind(false)}><X /></Tool></div>}
-        {issues.length > 0 && props.doc.mode === 'visual' && <div className="syntax-notice" role="status"><span>Read-only: editing here would change this file. {describeVisualIssues(issues)}.</span><Button variant="ghost" onClick={props.onVisualAnyway}>Edit Anyway…</Button><Button variant="ghost" onClick={props.onMode}>Open Source</Button></div>}
+        {issues.length > 0 && props.doc.mode === 'visual' && <div className="syntax-notice" role="status"><span><strong>Read-only:</strong> Using the visual editor will remove unsupported content. {summarizeVisualIssues(issues)}</span><Button variant="ghost" onClick={props.onVisualAnyway}>Edit Anyway</Button><Button variant="ghost" onClick={props.onMode}>Edit in Source</Button></div>}
         {props.doc.mode === 'visual' ? <div className="document-scroll"><EditorContent editor={editor} />{editor && editing && <TableHoverOverlay editor={editor} />}</div> : <SourceEditor ref={source} content={props.doc.content} dark={props.dark} lineNumbers={props.lineNumbers} onChange={props.onChange} undo={props.undo} redo={props.redo} />}
       </div>
     {props.statusBar}

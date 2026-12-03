@@ -66,7 +66,11 @@ const HTML_ELEMENTS = new Set(('a abbr address area article aside audio b base b
 const HTML_START = /<(!--|![a-z]|!\[CDATA\[|\?|\/?([a-z][a-z0-9-]*)(?=[\s/>]|$))/gi;
 
 /** Something in a file that the visual editor can't keep as written. */
-export interface VisualIssue { label: string; effect: string; lines: number[] }
+export interface VisualIssue {
+  label: string;
+  /** Each affected element, for counting and for naming the first one: `<kbd>` on line 7. */
+  elements: { kind: string; name?: string; line: number }[];
+}
 
 /** Lists what editing `content` in the visual editor would change, so the person can decide whether to go ahead. */
 export function visualEditIssues(content: string): VisualIssue[] {
@@ -78,31 +82,33 @@ export function visualEditIssues(content: string): VisualIssue[] {
   const find = (pattern: RegExp, text = prose) => [...text.matchAll(pattern)].filter(m => text[m.index - 1] !== '\\');
 
   const frontMatter = /^---\r?\n[\s\S]+?\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/.exec(content);
-  if (frontMatter) issues.push({ label: 'YAML front matter', effect: 'turns into a heading', lines: [1] });
+  if (frontMatter) issues.push({ label: 'YAML front matter', elements: [{ kind: 'YAML front matter', line: 1 }] });
 
   const html = find(HTML_START, frontMatter ? blank(frontMatter[0]) + prose.slice(frontMatter[0].length) : prose)
     .filter(m => !m[2] || HTML_ELEMENTS.has(m[2].toLowerCase()));
   if (html.length) {
     const names = [...new Set(html.map(m => m[2] ? `<${m[2].toLowerCase()}>` : m[1] === '!--' ? 'comments' : m[0]))];
-    issues.push({ label: `HTML (${names.slice(0, 3).join(', ')}${names.length > 3 ? '…' : ''})`, effect: 'is removed', lines: html.map(m => lineAt(m.index)) });
+    issues.push({ label: `HTML (${names.slice(0, 3).join(', ')}${names.length > 3 ? '…' : ''})`,
+      elements: html.filter(m => !m[0].startsWith('</')).map(m => ({ kind: 'HTML', name: m[2] ? `<${m[2].toLowerCase()}>` : m[1] === '!--' ? 'a comment' : m[0], line: lineAt(m.index) })) });
   }
 
   const footnotes = find(/\[\^[^\]\s]+\]/g);
-  if (footnotes.length) issues.push({ label: 'footnotes', effect: 'stop working as footnotes', lines: footnotes.map(m => lineAt(m.index)) });
+  if (footnotes.length) issues.push({ label: 'footnotes', elements: footnotes.map(m => ({ kind: 'a footnote', name: m[0], line: lineAt(m.index) })) });
 
   const math = find(/\\\([^\n]*?\\\)/g);
-  if (math.length) issues.push({ label: 'LaTeX math written as \\( … \\)', effect: 'loses its backslashes', lines: math.map(m => lineAt(m.index)) });
+  if (math.length) issues.push({ label: 'LaTeX math written as \\( … \\)', elements: math.map(m => ({ kind: 'LaTeX math', name: '\\( … \\)', line: lineAt(m.index) })) });
 
-  return issues.map(issue => ({ ...issue, lines: [...new Set(issue.lines)] }));
+  return issues;
 }
 
-/** "footnotes on lines 4 and 9 turn into links; …" */
-export function describeVisualIssues(issues: VisualIssue[]) {
-  return issues.map(({ label, effect, lines }) => {
-    const shown = lines.slice(0, 3).map(String);
-    const where = lines.length > 3 ? `${shown.join(', ')} and ${lines.length - 3} more` : shown.length > 1 ? `${shown.slice(0, -1).join(', ')} and ${shown.at(-1)}` : shown[0];
-    return `${label} on line${lines.length > 1 ? 's' : ''} ${where} ${effect}`;
-  }).join('; ');
+/** "HTML (<kbd> on line 7) would be removed." or "4 unsupported elements, including HTML (<kbd> on line 7), would be removed." */
+export function summarizeVisualIssues(issues: VisualIssue[]) {
+  const elements = issues.flatMap(issue => issue.elements).sort((a, b) => a.line - b.line);
+  if (!elements.length) return '';
+  const { kind, name, line } = elements[0];
+  const first = name ? `${kind} (${name} on line ${line})` : `${kind} on line ${line}`;
+  const sentence = elements.length === 1 ? `${first} would be removed.` : `${elements.length} unsupported elements, including ${first}, would be removed.`;
+  return sentence[0].toUpperCase() + sentence.slice(1);
 }
 
 /** Whether the visual editor would change `<` here on the next load: an HTML tag, comment, declaration or autolink. */
