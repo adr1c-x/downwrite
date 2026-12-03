@@ -1,6 +1,6 @@
 [package]
 name = "downwrite"
-version = "0.2.0"
+version = "0.2.1"
 description = "Local Markdown editor"
 authors = ["Downwrite"]
 license = "MIT"

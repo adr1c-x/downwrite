@@ -58,7 +58,10 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: Downwrite ${{ github.ref_name }}
-          releaseBody: See the assets below to download and install this version.
+          releaseBody: |
+            - Files with HTML, footnotes, front matter or math no longer lock you out of the visual editor. A banner says what it would remove, and Edit Anyway lets you go ahead.
+            - Text such as <tags>, "a < b" and "&" is saved as you wrote it instead of as HTML entities, and escapes like \# and 1986\. are kept.
+            - A new orange app icon.
           releaseDraft: true
           args: ${{ matrix.args }} --config src-tauri/tauri.release.conf.json
 
