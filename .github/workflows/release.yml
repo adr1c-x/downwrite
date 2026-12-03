@@ -76,3 +76,7 @@ jobs:
           xcrun notarytool submit "$dmg" --apple-id "$APPLE_ID" --password "$APPLE_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait --timeout 2h
           xcrun stapler staple "$dmg"
           gh release upload "$GITHUB_REF_NAME" "$dmg" --clobber
+          # A copy with a fixed name, so the landing page can link to
+          # releases/latest/download/Downwrite.dmg for every version.
+          cp "$dmg" Downwrite.dmg
+          gh release upload "$GITHUB_REF_NAME" Downwrite.dmg --clobber
