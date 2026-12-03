@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Downwrite — the Markdown editor you can actually edit</title>
+<meta name="description" content="Downwrite is a free, open-source Markdown editor with a fully interactive visual editor, a source mode one click away, and tables you can edit like tables.">
+<link rel="icon" href="downwrite.svg" type="image/svg+xml">
+<!-- Designed on a Claude design canvas; regenerate from there rather than editing by hand where possible. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;family=Caveat:wght@600;700&amp;family=JetBrains+Mono:wght@400;600&amp;family=Space+Grotesk:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+[data-show][hidden]{display:none !important}
+.dw-src>div{white-space:pre-wrap}
+body{margin:0;background:#FBF4E6}
+a{color:#1A1714}a:hover{color:#A84300}
+.dw-display{font-family:'Archivo Black',Impact,sans-serif;font-weight:400;letter-spacing:-0.01em}
+.dw-scribble{font-family:'Caveat',cursive;font-weight:700}
+.dw-mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid #1A1714;outline-offset:3px}
+</style>
+</head>
+<body>
+<div style="background: #FBF4E6; color: #1A1714; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 18px; line-height: 1.5; overflow-x: hidden">
+
+  <!-- ============ NAV ============ -->
+  <header style="border-bottom: 3px solid #1A1714; background: #FBF4E6">
+    <div style="max-width: 1200px; margin: 0 auto; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+      <a href="#top" style="display: flex; align-items: center; gap: 12px; text-decoration: none; color: #1A1714">
+        <svg width="40" height="40" viewBox="0 0 1024 1024" aria-hidden="true"><rect x="100" y="100" width="824" height="824" rx="185" fill="#ffffff" stroke="#1A1714" stroke-width="40"></rect><path d="M250 300h440M250 380h524M250 460h360" fill="none" stroke="#C9CED6" stroke-width="40" stroke-linecap="round"></path><path d="M736 560v178H558" fill="none" stroke="#F28C1A" stroke-width="90" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        <span class="dw-display" style="font-size: 24px">Downwrite</span>
+      </a>
+      <nav aria-label="Page" style="display: flex; align-items: center; gap: 24px; flex-wrap: wrap; font-weight: 500; font-size: 16px">
+        <a href="#features" style="text-decoration: none">Features</a>
+        <a href="#coupon" style="text-decoration: none">Download</a>
+        <a href="https://github.com/adr1c-x/downwrite" style="display: inline-flex; align-items: center; gap: 8px; text-decoration: none; padding: 10px 16px; border: 2px solid #1A1714; border-radius: 999px; background: #FFFFFF; min-height: 44px; box-sizing: border-box">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"></path></svg>
+          Star on GitHub
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ============ HERO ============ -->
+  <section id="top" style="max-width: 1200px; margin: 0 auto; padding: 72px 24px 96px; position: relative">
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 48px; align-items: center">
+      <div style="display: flex; flex-direction: column; gap: 28px">
+        <h1 class="dw-display" style="margin: 0; font-size: clamp(24px, 6vw, 56px); line-height: 0.98; text-transform: uppercase">Sick of using <span style="background: #F28C1A; padding: 0 8px; box-decoration-break: clone; -webkit-box-decoration-break: clone">complicated knowledge tools</span> to edit simple Markdown files?</h1>
+        <p style="margin: 0; font-size: 22px; max-width: 34ch; color: #3A332C">Tired of Markdown editors with “Live” Previews you <em>can’t actually edit?</em></p>
+        <p style="margin: 0; font-size: 24px; font-weight: 700; max-width: 30ch">Try <span class="dw-display" style="font-weight: 400">Downwrite</span>, the simple Markdown editor with a fully interactive visual editor!</p>
+        <div style="display: flex; gap: 16px; flex-wrap: wrap; align-items: center">
+          <a href="#coupon" class="dw-display" style="display: inline-flex; align-items: center; gap: 10px; background: #1A1714; color: #FBF4E6; text-decoration: none; padding: 18px 28px; font-size: 20px; text-transform: uppercase; border-radius: 10px; box-shadow: 6px 6px 0 #F28C1A; min-height: 44px">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 10l6 6 6-6M5 20h14"></path></svg>
+            <span>GET IT!</span>
+          </a>
+          <span class="dw-scribble" style="font-size: 28px; color: #A84300; transform: rotate(-3deg)">it's an app that runs on your computer!&nbsp;</span>
+        </div>
+      </div>
+
+      <!-- Hero app window -->
+      <div style="position: relative">
+        <div aria-hidden="true" class="dw-display" style="position: absolute; bottom: -56px; right: -28px; z-index: 2; pointer-events: none; width: 150px; height: 150px; background: #F28C1A; clip-path: polygon(50% 0%, 61% 15%, 79% 7%, 80% 26%, 98% 30%, 88% 47%, 100% 61%, 82% 69%, 85% 88%, 66% 85%, 55% 100%, 43% 87%, 25% 95%, 22% 76%, 3% 71%, 13% 55%, 0% 39%, 18% 31%, 17% 12%, 36% 15%); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 22px; line-height: 1; transform: rotate(12deg)">FREE &amp;<span style="font-size: 13px; font-family: &quot;Space Grotesk&quot;, sans-serif; font-weight: 700; margin-top: 4px">open source</span></div>
+
+        <div style="background: #FFFFFF; border: 3px solid #1A1714; border-radius: 14px; box-shadow: 12px 12px 0 #1A1714; overflow: hidden">
+          <!-- title bar + toolbar -->
+          <div style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid #E4E0D8; background: #F6F5F2; flex-wrap: wrap">
+            <div style="display: flex; gap: 7px" aria-hidden="true">
+              <span style="width: 12px; height: 12px; border-radius: 50%; background: #FF5F57; display: block"></span>
+              <span style="width: 12px; height: 12px; border-radius: 50%; background: #FEBC2E; display: block"></span>
+              <span style="width: 12px; height: 12px; border-radius: 50%; background: #28C840; display: block"></span>
+            </div>
+            <div style="display: flex; gap: 4px; color: #5A524A; margin-left: 8px" aria-hidden="true">
+              <span style="font-weight: 700; padding: 2px 8px; font-size: 14px">B</span>
+              <span style="font-style: italic; padding: 2px 8px; font-size: 14px">I</span>
+              <span style="text-decoration: line-through; padding: 2px 8px; font-size: 14px">S</span>
+              <span class="dw-mono" style="padding: 2px 8px; font-size: 13px">&lt;/&gt;</span>
+            </div>
+            <div style="flex: 1"></div>
+            <button type="button" data-action="toggleTabs" aria-label="Toggle sidebar tabs" title="Tab layout" style="width: 32px; height: 28px; border: 1px solid #D6D1C8; background: #FFFFFF; border-radius: 6px; display: flex; align-items: center; justify-content: center; padding: 0; color: #1A1714">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path></svg>
+            </button>
+            <div role="group" aria-label="Editing mode" style="display: flex; background: #E9E6E0; border-radius: 7px; padding: 2px; gap: 2px">
+              <button type="button" data-action="setVisual" aria-pressed="false" data-pressed="visualPressed" data-kind="seg" data-value="visual">Visual</button>
+              <button type="button" data-action="setSource" aria-pressed="false" data-pressed="sourcePressed" data-kind="seg" data-value="source">Source</button>
+            </div>
+          </div>
+
+          <div style="display: flex; min-height: 420px">
+            <div data-show="tabsSide" style="display: contents">
+              <div style="width: 170px; flex-shrink: 0; background: #F3F1EC; border-right: 1px solid #E4E0D8; padding: 12px 8px; display: flex; flex-direction: column; gap: 2px; font-size: 13px">
+                <span style="padding: 6px 10px; border-radius: 6px; background: #FFFFFF; box-shadow: 0 1px 2px #0000001f; font-weight: 500">Weekend plans.md</span>
+                <span style="padding: 6px 10px; color: #5A524A">Novel — ch. 3.md</span>
+                <span style="padding: 6px 10px; color: #5A524A">README.md</span>
+                <span style="padding: 6px 10px; color: #5A524A">Recipes.md</span>
+              </div>
+            </div>
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+              <div data-show="tabsTop" style="display: contents">
+                <div style="display: flex; border-bottom: 1px solid #E4E0D8; font-size: 13px; background: #FAF9F7">
+                  <span style="padding: 8px 16px; background: #FFFFFF; border-right: 1px solid #E4E0D8; font-weight: 500; box-shadow: inset 0 -2px 0 #F28C1A">Weekend plans.md</span>
+                  <span style="padding: 8px 16px; border-right: 1px solid #E4E0D8; color: #5A524A">Novel — ch. 3.md</span>
+                  <span style="padding: 8px 16px; border-right: 1px solid #E4E0D8; color: #5A524A">README.md</span>
+                </div>
+              </div>
+
+              <div style="padding: 28px 36px; flex: 1">
+                <div data-show="isVisual" style="display: contents">
+                  <div style="font-family: -apple-system, 'Segoe UI', system-ui, sans-serif; font-size: 15px; line-height: 1.6; color: #1A1714">
+                    <h2 style="margin: 0 0 10px; font-size: 26px; line-height: 1.2">Weekend plans</h2>
+                    <p style="margin: 0 0 12px">Pick up <strong>film</strong> from the lab, then <em>maybe</em> a hike.</p>
+                    <div style="display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px">
+                      <label style="display: flex; gap: 8px; align-items: center"><input type="checkbox" checked="" style="accent-color: #F28C1A; margin: 0"> <span style="text-decoration: line-through; color: #6B635B">Water the plants</span></label>
+                      <label style="display: flex; gap: 8px; align-items: center"><input type="checkbox" style="accent-color: #F28C1A; margin: 0"> Call Sam back</label>
+                    </div>
+                    <table style="border-collapse: collapse; font-size: 14px; width: 100%">
+                      <thead><tr><th style="text-align: left; border: 1px solid #DAD5CC; padding: 6px 10px; background: #F6F5F2">Day</th><th style="text-align: left; border: 1px solid #DAD5CC; padding: 6px 10px; background: #F6F5F2">Plan</th><th style="text-align: right; border: 1px solid #DAD5CC; padding: 6px 10px; background: #F6F5F2">Cost</th></tr></thead>
+                      <tbody>
+                        <tr><td style="border: 1px solid #DAD5CC; padding: 6px 10px">Sat</td><td style="border: 1px solid #DAD5CC; padding: 6px 10px">Hike</td><td style="border: 1px solid #DAD5CC; padding: 6px 10px; text-align: right">$0</td></tr>
+                        <tr><td style="border: 1px solid #DAD5CC; padding: 6px 10px">Sun</td><td style="border: 2px solid #F28C1A; padding: 6px 10px">Pancakes<span style="display: inline-block; width: 1px; height: 15px; background: #1A1714; margin-left: 1px; vertical-align: -2px"></span></td><td style="border: 1px solid #DAD5CC; padding: 6px 10px; text-align: right">$12</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+                <div data-show="isSource" style="display: contents">
+                  <div class="dw-mono dw-src" style="font-size: 13.5px; line-height: 1.75; color: #1A1714">
+                    <div><span style="color: #7D746B"># </span><strong>Weekend plans</strong></div>
+                    <div>&nbsp;</div>
+                    <div>Pick up <span style="color: #7D746B">**</span><strong>film</strong><span style="color: #7D746B">**</span> from the lab, then <span style="color: #7D746B">*</span><em>maybe</em><span style="color: #7D746B">*</span> a hike.</div>
+                    <div>&nbsp;</div>
+                    <div><span style="color: #7D746B">- [x] </span>Water the plants</div>
+                    <div><span style="color: #7D746B">- [ ] </span>Call Sam back</div>
+                    <div>&nbsp;</div>
+                    <div><span style="color: #7D746B">| </span>Day<span style="color: #7D746B"> | </span>Plan<span style="color: #7D746B">     | </span>Cost<span style="color: #7D746B"> |</span></div>
+                    <div style="color: #7D746B">|-----|----------|-----:|</div>
+                    <div><span style="color: #7D746B">| </span>Sat<span style="color: #7D746B"> | </span>Hike<span style="color: #7D746B">     | </span>  $0<span style="color: #7D746B"> |</span></div>
+                    <div><span style="color: #7D746B">| </span>Sun<span style="color: #7D746B"> | </span>Pancakes<span style="color: #7D746B"> | </span> $12<span style="color: #7D746B"> |</span></div>
+                  </div>
+                </div>
+              </div>
+              <div style="border-top: 1px solid #E4E0D8; padding: 6px 16px; font-size: 12px; color: #5A524A; display: flex; justify-content: flex-end; gap: 16px">
+                <span>42 words</span><span>231 characters</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ THE PROBLEM ============ -->
+  <section style="background: #1A1714; color: #FBF4E6; border-top: 3px solid #1A1714; border-bottom: 3px solid #1A1714">
+    <div style="max-width: 1200px; margin: 0 auto; padding: 96px 24px; display: flex; flex-direction: column; gap: 48px">
+      <h2 class="dw-display" style="margin: 0; font-size: clamp(36px, 4.5vw, 56px); line-height: 1.02; text-transform: uppercase; max-width: 18ch">Does this sound <span style="color: #F28C1A">familiar?</span></h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 24px">
+        <div style="border: 2px solid #FBF4E6; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 14px">
+          
+          <h3 style="margin: 0; font-size: 26px; line-height: 1.2">“I just wanted to fix a typo in a README.”</h3>
+          <p style="margin: 0; color: #DDD4C8">Now you have a vault, a graph view, 37 plugins, a daily-notes template and a sync subscription. Oh, brother!</p>
+        </div>
+        <div style="border: 2px solid #FBF4E6; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 14px">
+          
+          <h3 style="margin: 0; font-size: 26px; line-height: 1.2">A “live” preview that means look, don’t touch.</h3>
+          <p style="margin: 0; color: #DDD4C8">A pretty table on the right, a wall of pipes and dashes on the left. Have fun with that! (That's sarcasm, as it is not actually fun with big messy tables.)</p>
+        </div>
+        <div style="border: 3px solid #F28C1A; background: #F28C1A; color: #1A1714; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 14px; transform: rotate(-1.5deg)">
+          
+          <h3 class="dw-display" style="margin: 0; font-size: 30px; line-height: 1.1; font-weight: 400">All this does is edit markdown!</h3>
+          <p style="margin: 0; font-weight: 500">You can open a .md file, click anywhere on the page and type. It saves plain Markdown back to disk. Wow, neat!</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FEATURE 1: VISUAL / SOURCE ============ -->
+  <section id="features" style="max-width: 1200px; margin: 0 auto; padding: 112px 24px 56px">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 56px; align-items: center">
+      <div style="display: flex; flex-direction: column; gap: 20px">
+        
+        <h2 class="dw-display" style="margin: 0; font-size: clamp(34px, 4vw, 52px); line-height: 1.02; text-transform: uppercase">FLIP BETWEEN VISUAL AND SOURCE</h2>
+        <p style="margin: 0; color: #3A332C; max-width: 42ch">The visual editor isn’t a preview. It <strong>is</strong> the document: headings, lists, checkboxes, links, code and tables, all editable in place. Want the raw Markdown? One click, or ⌘2, and you’re in Source mode on the very same page, with the syntax dimmed so your words still come first.</p>
+        <div role="group" aria-label="Editing mode" style="display: flex; gap: 12px; flex-wrap: wrap">
+          <button type="button" data-action="setVisual" aria-pressed="false" data-pressed="visualPressed" data-kind="pill" data-value="visual">
+            <span class="dw-mono" style="border: 1.5px solid currentColor; border-radius: 6px; padding: 0 6px; font-size: 14px; font-weight: 600; line-height: 1.5">⌘1</span>
+            Visual
+          </button>
+          <button type="button" data-action="setSource" aria-pressed="false" data-pressed="sourcePressed" data-kind="pill" data-value="source">
+            <span class="dw-mono" style="border: 1.5px solid currentColor; border-radius: 6px; padding: 0 6px; font-size: 14px; font-weight: 600; line-height: 1.5">⌘2</span>
+            Source
+          </button>
+        </div>
+      </div>
+
+      <div style="background: #FFFFFF; border: 3px solid #1A1714; border-radius: 14px; box-shadow: 10px 10px 0 #F28C1A; overflow: hidden">
+        <div style="display: flex; gap: 7px; padding: 10px 14px; background: #F6F5F2; border-bottom: 1px solid #E4E0D8" aria-hidden="true">
+          <span style="width: 11px; height: 11px; border-radius: 50%; background: #FF5F57; display: block"></span>
+          <span style="width: 11px; height: 11px; border-radius: 50%; background: #FEBC2E; display: block"></span>
+          <span style="width: 11px; height: 11px; border-radius: 50%; background: #28C840; display: block"></span>
+        </div>
+        <div style="padding: 32px 36px; min-height: 280px">
+          <div data-show="isVisual" style="display: contents">
+            <div style="font-family: -apple-system, 'Segoe UI', system-ui, sans-serif; font-size: 16px; line-height: 1.6">
+              <h3 style="margin: 0 0 8px; font-size: 24px">Packing list</h3>
+              <blockquote style="margin: 0 0 12px; padding-left: 14px; border-left: 3px solid #DAD5CC; color: #4A433C">Pack <strong>light</strong>, but don’t forget the charger.</blockquote>
+              <ul style="margin: 0 0 12px; padding-left: 22px">
+                <li>Passport and <em>tickets</em></li>
+                <li>Snacks for the <code class="dw-mono" style="background: #F1EEE8; padding: 1px 5px; border-radius: 4px; font-size: 14px">train</code></li>
+              </ul>
+              <p style="margin: 0">Check the <span style="color: #A84300; text-decoration: underline">weather forecast</span> first.</p>
+            </div>
+          </div>
+          <div data-show="isSource" style="display: contents">
+            <div class="dw-mono" style="font-size: 14px; line-height: 1.8">
+              <div><span style="color: #7D746B">### </span><strong>Packing list</strong></div>
+              <div><span style="color: #7D746B">&gt; </span>Pack <span style="color: #7D746B">**</span><strong>light</strong><span style="color: #7D746B">**</span>, but don’t forget the charger.</div>
+              <div><span style="color: #7D746B">- </span>Passport and <span style="color: #7D746B">_</span><em>tickets</em><span style="color: #7D746B">_</span></div>
+              <div><span style="color: #7D746B">- </span>Snacks for the <span style="color: #7D746B">`</span>train<span style="color: #7D746B">`</span></div>
+              <div>Check the <span style="color: #7D746B">[</span>weather forecast<span style="color: #7D746B">](https://weather.example)</span> first.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FEATURE 2: TABLES ============ -->
+  <section style="max-width: 1200px; margin: 0 auto; padding: 56px 24px">
+    <div style="border: 3px solid #1A1714; border-radius: 20px; background: #FFFFFF; padding: clamp(28px, 5vw, 64px); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 56px; align-items: center">
+      <div style="position: relative; padding: 64px 36px 84px 28px">
+        <div style="position: relative">
+          <div aria-hidden="true" style="position: absolute; top: 42%; left: -16px; width: 14px; height: 28px; background: #1A1714; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px">
+            <span style="width: 3px; height: 3px; border-radius: 50%; background: #FFFFFF; display: block"></span><span style="width: 3px; height: 3px; border-radius: 50%; background: #FFFFFF; display: block"></span><span style="width: 3px; height: 3px; border-radius: 50%; background: #FFFFFF; display: block"></span>
+          </div>
+          <table style="border-collapse: collapse; width: 100%; font-family: -apple-system, 'Segoe UI', system-ui, sans-serif; font-size: 15px">
+            <thead><tr>
+              <th style="text-align: left; border: 1px solid #CFC9BF; padding: 10px 12px; background: #F6F5F2">Snack</th>
+              <th style="text-align: left; border: 1px solid #CFC9BF; padding: 10px 12px; background: #F6F5F2; position: relative">Crunch<span aria-hidden="true" style="position: absolute; right: -2px; top: 0; height: calc(400% + 4px); width: 3px; background: #F28C1A; z-index: 1"></span>
+                <span aria-hidden="true" style="position: absolute; top: -14px; left: 50%; transform: translateX(-50%); width: 28px; height: 14px; background: #1A1714; border-radius: 6px; display: flex; align-items: center; justify-content: center; gap: 3px"><span style="width: 3px; height: 3px; border-radius: 50%; background: #FFFFFF; display: block"></span><span style="width: 3px; height: 3px; border-radius: 50%; background: #FFFFFF; display: block"></span><span style="width: 3px; height: 3px; border-radius: 50%; background: #FFFFFF; display: block"></span></span>
+                <span aria-hidden="true" class="dw-scribble" style="position: absolute; bottom: calc(100% + 10px); right: calc(50% + 6px); font-size: 22px; font-weight: 700; color: #A84300; white-space: nowrap; transform: rotate(-4deg)">column menu ↘</span>
+                <span aria-hidden="true" class="dw-scribble" style="position: absolute; top: calc(400% + 32px); left: calc(100% - 8px); font-size: 22px; font-weight: 700; color: #A84300; white-space: nowrap; transform: rotate(3deg)">↖ drag to resize</span></th>
+              <th style="text-align: right; border: 1px solid #CFC9BF; padding: 10px 12px; background: #F6F5F2">Rating</th>
+            </tr></thead>
+            <tbody>
+              <tr><td style="border: 1px solid #CFC9BF; padding: 10px 12px">Pretzels</td><td style="border: 1px solid #CFC9BF; padding: 10px 12px">High</td><td style="border: 1px solid #CFC9BF; padding: 10px 12px; text-align: right">★★★★</td></tr>
+              <tr><td style="border: 1px solid #CFC9BF; padding: 10px 12px">Grapes</td><td style="border: 2px solid #F28C1A; padding: 10px 12px; background: #FFF4EA">Surprisingly hi<span style="display: inline-block; width: 1px; height: 16px; background: #1A1714; vertical-align: -3px"></span></td><td style="border: 1px solid #CFC9BF; padding: 10px 12px; text-align: right">★★★</td></tr>
+              <tr><td style="border: 1px solid #CFC9BF; padding: 10px 12px">Soup</td><td style="border: 1px solid #CFC9BF; padding: 10px 12px">None</td><td style="border: 1px solid #CFC9BF; padding: 10px 12px; text-align: right">★★</td></tr>
+            </tbody>
+          </table>
+          <div aria-hidden="true" style="position: absolute; top: 0; bottom: 0; right: -26px; width: 18px; border: 1.5px dashed #9A9087; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #5A524A; font-size: 15px">+</div>
+          <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: -26px; height: 18px; border: 1.5px dashed #9A9087; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #5A524A; font-size: 15px">+</div>
+        </div>
+        
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 20px">
+        
+        <h2 class="dw-display" style="margin: 0; font-size: clamp(34px, 4vw, 52px); line-height: 1.02; text-transform: uppercase">Tables you can edit like a table.</h2>
+        <p style="margin: 0; color: #3A332C; max-width: 42ch">No more counting pipes. Click a cell and type. Tab to the next one (it adds a row at the end). Hover for row and column menus, hit the edge “+” to grow it, drag a border to make room.</p>
+        <p style="margin: 0; color: #3A332C; max-width: 42ch">And it’s still a plain GitHub-flavored Markdown table when you save. No merged cells or surprises.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FEATURE 3: TABS ============ -->
+  <section style="max-width: 1200px; margin: 0 auto; padding: 56px 24px 112px">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 56px; align-items: center">
+      <div style="display: flex; flex-direction: column; gap: 20px">
+        
+        <h2 class="dw-display" style="margin: 0; font-size: clamp(34px, 4vw, 52px); line-height: 1.02; text-transform: uppercase">Tabs on top.<br>tabs on the side.</h2>
+        <p style="margin: 0; color: #3A332C; max-width: 42ch">Juggling a few files? Use classic horizontal tabs. Juggling a dozen? Flip to a compact sidebar list.</p>
+        <div role="group" aria-label="Tab layout" style="display: flex; gap: 12px; flex-wrap: wrap">
+          <button type="button" data-action="setTop" aria-pressed="false" data-pressed="topPressed" data-kind="pill" data-value="top">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 9h18M9 4v5"></path></svg>
+            Horizontal tabs
+          </button>
+          <button type="button" data-action="setSide" aria-pressed="false" data-pressed="sidePressed" data-kind="pill" data-value="side">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path></svg>
+            Sidebar tabs
+          </button>
+        </div>
+      </div>
+
+      <div style="background: #FFFFFF; border: 3px solid #1A1714; border-radius: 14px; box-shadow: 10px 10px 0 #F28C1A; overflow: hidden; font-family: -apple-system, 'Segoe UI', system-ui, sans-serif">
+        <div style="display: flex; gap: 7px; padding: 10px 14px; background: #F6F5F2; border-bottom: 1px solid #E4E0D8" aria-hidden="true">
+          <span style="width: 11px; height: 11px; border-radius: 50%; background: #FF5F57; display: block"></span>
+          <span style="width: 11px; height: 11px; border-radius: 50%; background: #FEBC2E; display: block"></span>
+          <span style="width: 11px; height: 11px; border-radius: 50%; background: #28C840; display: block"></span>
+        </div>
+        <div style="display: flex; min-height: 280px">
+          <div data-show="tabsSide" style="display: contents">
+            <div style="width: 180px; flex-shrink: 0; background: #F3F1EC; border-right: 1px solid #E4E0D8; padding: 10px 8px; display: flex; flex-direction: column; gap: 2px; font-size: 13px">
+              <span style="padding: 6px 10px; border-radius: 6px; background: #FFFFFF; box-shadow: 0 1px 2px #0000001f; font-weight: 500">Chapter 3.md</span>
+              <span style="padding: 6px 10px; color: #5A524A">Chapter 2.md</span>
+              <span style="padding: 6px 10px; color: #5A524A">Chapter 1.md</span>
+              <span style="padding: 6px 10px; color: #5A524A">Characters.md</span>
+              <span style="padding: 6px 10px; color: #5A524A">Places.md</span>
+              <span style="padding: 6px 10px; color: #5A524A">Outline.md</span>
+              <span style="padding: 6px 10px; color: #5A524A">Notes to self.md</span>
+            </div>
+          </div>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+            <div data-show="tabsTop" style="display: contents">
+              <div style="display: flex; border-bottom: 1px solid #E4E0D8; font-size: 13px; background: #FAF9F7; overflow: hidden; white-space: nowrap">
+                <span style="padding: 8px 14px; background: #FFFFFF; border-right: 1px solid #E4E0D8; font-weight: 500; box-shadow: inset 0 -2px 0 #F28C1A">Chapter 3.md</span>
+                <span style="padding: 8px 14px; border-right: 1px solid #E4E0D8; color: #5A524A">Chapter 2.md</span>
+                <span style="padding: 8px 14px; border-right: 1px solid #E4E0D8; color: #5A524A">Chapter 1.md</span>
+                <span style="padding: 8px 14px; color: #5A524A">Charac…</span>
+              </div>
+            </div>
+            <div style="padding: 24px 28px; font-size: 15px; line-height: 1.65">
+              <h3 style="margin: 0 0 8px; font-size: 22px">Chapter 3</h3>
+              <p style="margin: 0 0 10px">The lighthouse keeper had not seen a ship in eleven years, which was why the knock at the door was so <em>inconvenient</em>.</p>
+              <p style="margin: 0; color: #6B635B">She put down the kettle.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ALSO INCLUDED ============ -->
+  
+
+  <!-- ============ DOWNLOAD ============ -->
+  <section id="coupon" style="border-top: 3px solid #1A1714; background: #F28C1A">
+    <div style="max-width: 1200px; margin: 0 auto; padding: 88px 24px; display: flex; flex-direction: column; gap: 40px">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <h2 class="dw-display" style="margin: 0; font-size: clamp(36px, 4.5vw, 60px); line-height: 1; text-transform: uppercase">DOWNLOAD TODAY!</h2>
+        <p style="margin: 0; font-size: 20px; font-weight: 500; max-width: 48ch">Free and open source under the MIT license. No account, cloud stuff, or analytics.</p>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 20px">
+        <div style="background: #FBF4E6; border: 2px solid #1A1714; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+          <h3 style="margin: 0; font-size: 22px">macOS</h3>
+          <p style="margin: 0; font-size: 16px; color: #3A332C; flex: 1">Signed app for Intel and Apple Silicon Macs.</p>
+          <a href="https://github.com/adr1c-x/downwrite/releases" style="display: flex; align-items: center; justify-content: center; gap: 10px; background: #1A1714; color: #FBF4E6; text-decoration: none; padding: 14px 20px; border-radius: 10px; font-weight: 700; font-size: 18px; min-height: 44px; box-sizing: border-box">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 10l6 6 6-6M5 20h14"></path></svg>
+            Download .dmg
+          </a>
+        </div>
+        <div style="background: #FBF4E6; border: 2px solid #1A1714; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+          <h3 style="margin: 0; font-size: 22px">Windows &amp; Linux</h3>
+          <p style="margin: 0; font-size: 16px; color: #3A332C; flex: 1">Pre-built apps are coming soon. For now, you can build Downwrite from source with Node and Rust.</p>
+          <a href="https://github.com/adr1c-x/downwrite#run" style="display: flex; align-items: center; justify-content: center; gap: 10px; background: #FFFFFF; color: #1A1714; text-decoration: none; padding: 12px 20px; border: 2px solid #1A1714; border-radius: 10px; font-weight: 700; font-size: 18px; min-height: 44px; box-sizing: border-box">View build instructions</a>
+        </div>
+        <div style="background: #FBF4E6; border: 2px solid #1A1714; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+          <h3 style="margin: 0; font-size: 22px">Source code</h3>
+          <p style="margin: 0; font-size: 16px; color: #3A332C; flex: 1">View the code, report bugs, or send a pull request.</p>
+          <a href="https://github.com/adr1c-x/downwrite" style="display: flex; align-items: center; justify-content: center; gap: 10px; background: #FFFFFF; color: #1A1714; text-decoration: none; padding: 12px 20px; border: 2px solid #1A1714; border-radius: 10px; font-weight: 700; font-size: 18px; min-height: 44px; box-sizing: border-box">View on GitHub</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FOOTER / FINE PRINT ============ -->
+  <footer style="border-top: 3px solid #1A1714">
+    <div style="max-width: 1200px; margin: 0 auto; padding: 40px 24px 56px; display: flex; flex-direction: column; gap: 20px">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap">
+        <span class="dw-display" style="font-size: 22px">Downwrite</span>
+        <nav aria-label="Footer" style="display: flex; gap: 24px; flex-wrap: wrap; font-size: 16px">
+          <a href="https://github.com/adr1c-x/downwrite">GitHub</a>
+          <a href="https://github.com/adr1c-x/downwrite/releases">Releases</a>
+          <a href="https://github.com/adr1c-x/downwrite/issues">Report a bug</a>
+          <a href="https://github.com/adr1c-x/downwrite/blob/main/LICENSE">MIT License</a>
+        </nav>
+      </div>
+      <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #5A524A; max-width: 90ch">The demo above is a drawing with working buttons; the real thing is better. Side effects of Downwrite may include: finishing the README, actually enjoying tables, and uninstalling a note-taking app you were paying for. No vaults were harmed in the making of this editor.</p>
+    </div>
+  </footer>
+
+</div>
+<script>
+(function () {
+  var ACCENT = '#F28C1A';
+  var state = { mode: 'visual', tabs: 'top' };
+  var styles = {
+    seg: function (on) {
+      return 'border: 0; border-radius: 5px; padding: 4px 12px; font-size: 13px; font-weight: 500; min-height: 24px; ' +
+        (on ? 'background: #FFFFFF; color: #1A1714; box-shadow: 0 1px 2px #00000029' : 'background: transparent; color: #5A524A');
+    },
+    pill: function (on) {
+      return 'display: inline-flex; align-items: center; gap: 10px; border: 2px solid #1A1714; border-radius: 10px; padding: 12px 18px; font-size: 17px; font-weight: 700; min-height: 48px; ' +
+        (on ? 'background: #1A1714; color: #FBF4E6; box-shadow: 4px 4px 0 ' + ACCENT : 'background: #FFFFFF; color: #1A1714');
+    }
+  };
+  var actions = {
+    setVisual: function () { state.mode = 'visual'; },
+    setSource: function () { state.mode = 'source'; },
+    setTop: function () { state.tabs = 'top'; },
+    setSide: function () { state.tabs = 'side'; },
+    toggleTabs: function () { state.tabs = state.tabs === 'top' ? 'side' : 'top'; }
+  };
+  function render() {
+    var flags = {
+      isVisual: state.mode === 'visual', isSource: state.mode === 'source',
+      tabsTop: state.tabs === 'top', tabsSide: state.tabs === 'side',
+      visualPressed: state.mode === 'visual', sourcePressed: state.mode === 'source',
+      topPressed: state.tabs === 'top', sidePressed: state.tabs === 'side'
+    };
+    document.querySelectorAll('[data-show]').forEach(function (el) { el.hidden = !flags[el.dataset.show]; });
+    document.querySelectorAll('[data-pressed]').forEach(function (el) { el.setAttribute('aria-pressed', String(flags[el.dataset.pressed])); });
+    document.querySelectorAll('[data-kind]').forEach(function (el) {
+      var v = el.dataset.value;
+      el.setAttribute('style', styles[el.dataset.kind](v === state.mode || v === state.tabs));
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    actions[btn.dataset.action]();
+    render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>
