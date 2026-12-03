@@ -1,84 +1,90 @@
-# Downwrite
+<p align="center">
+  <img src="public/downwrite.svg" width="128" height="128" alt="Downwrite icon">
+</p>
 
-A local Markdown editor built with **Tauri 2**, **React**, **Tiptap / ProseMirror**, and **CodeMirror 6**. The page is directly editable, including GitHub Flavored Markdown tables. The editor uses established structured editing frameworks; it has no hand-built contenteditable implementation.
+<h1 align="center">Downwrite</h1>
 
-## Run
+<p align="center">
+  A Markdown editor where the visual view is the document, not a preview.<br>
+  Open a <code>.md</code> file, click anywhere and type. It saves plain Markdown back to disk.
+</p>
 
-```sh
-npm install
-npm run desktop
-```
+<p align="center">
+  <a href="https://github.com/adr1c-x/downwrite/releases/latest/download/Downwrite.dmg"><b>Download for macOS</b></a>
+  ·
+  <a href="https://adr1c-x.github.io/downwrite/">Website</a>
+  ·
+  <a href="https://github.com/adr1c-x/downwrite/releases">All releases</a>
+</p>
 
-Requires Node.js 22.12+ and Rust 1.90+. Install your platform's [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/). On this machine, a project-local Rust toolchain is already installed under `.toolchains/`; the desktop scripts find it automatically without changing your shell or global Rust installation.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
+    <img src="docs/screenshot-light.png" width="840" alt="Downwrite on macOS, editing a trip plan with headings, a task list and a table in the visual editor">
+  </picture>
+</p>
 
-```sh
-npm run desktop:build  # packaged macOS .app on the current host
-npm run dev            # browser preview at http://127.0.0.1:1420
-```
+Most Markdown editors give you a "live" preview you can look at but not touch, or a knowledge tool with a vault, a graph view and a sync subscription when you only wanted to fix a typo in a README. Downwrite is just an editor for Markdown files: a page you can edit directly, the raw Markdown one keystroke away, and your files left as plain text on your own disk.
 
-The packaged macOS app is `src-tauri/target/release/bundle/macos/Downwrite.app`. To package on another platform, use the platform's supported bundles, for example `npm run desktop:build -- --bundles nsis` on Windows or `--bundles deb` on Linux. The frontend and file backend are cross-platform; this initial build has been verified on Apple Silicon macOS.
+## Features
+
+- **Edit the rendered page.** Headings, lists, task lists, quotes, links, images, code and dividers are all editable in place. Type `/` at the start of a line for a block menu.
+- **Tables you edit like tables.** Click a cell and type, Tab to the next one, add and remove rows and columns from hover menus, and drag borders to resize. It's still a plain GitHub-flavored Markdown table when you save.
+- **Source mode on the same page.** ⌘1 and ⌘2 flip between Visual and the Markdown source without moving your place. Source dims the syntax so the words come first, and has find and replace.
+- **Tabs on top or in a sidebar.** Classic tabs for a few files, a compact list for a dozen.
+- **Feels at home on each platform.** Native menus, file dialogs and window styling on macOS, Windows 11 styling with Mica on Windows, and GNOME-style metrics on Linux. Light, dark or system theme.
+- **No account, no cloud, no analytics.** Downwrite works on files on your computer and nothing else.
+
+## Your files stay yours
+
+Downwrite is careful with the files it opens:
+
+- **It doesn't rewrite your Markdown.** Opening a file or switching between Visual and Source leaves its text as it was. Line endings and a UTF-8 byte-order mark are kept.
+- **It tells you before an edit would lose something.** Front matter, raw HTML, footnotes and math can't round-trip through the visual editor, so files that contain them open read-only in Visual with a note saying what would change. Edit them in Source, or choose to edit visually anyway.
+- **Saves are atomic.** Downwrite writes a temporary file and swaps it in, so a crash mid-save can't leave you with half a file.
+- **It notices outside changes.** If another app changes or deletes the file, saving asks first and lets you compare, save a copy or replace it.
+- **Unsaved work survives a restart.** Open documents and drafts are recovered after a quit or a crash.
 
 ## Download
 
-Signed and notarized builds for macOS (Apple Silicon and Intel) are on the [releases page](https://github.com/adr1c-x/downwrite/releases) and the [Downwrite website](https://adr1c-x.github.io/downwrite/). Installed copies check for updates at launch.
+| Platform | Status |
+| --- | --- |
+| **macOS** (Apple Silicon and Intel) | Signed and notarized. [Download the .dmg](https://github.com/adr1c-x/downwrite/releases/latest/download/Downwrite.dmg). The app checks for updates when it starts. |
+| **Windows 11** | An early installer is on the [releases page](https://github.com/adr1c-x/downwrite/releases). It isn't code-signed yet, so Windows will warn before running it. |
+| **Linux** | No packages yet. [Build from source](#build-from-source). |
 
-## Write
+## Keyboard shortcuts
 
-The interface follows the host platform's conventions (`src/platform.css`): macOS gets a unified title-bar toolbar, a vibrant full-height sidebar, flat document tabs, and the system accent color; Windows 11 gets Segoe UI Variable, Mica, and tabs in the title bar with the app's own window buttons; Linux follows GNOME/libadwaita metrics. The platform is chosen at build time from `TAURI_ENV_PLATFORM`; in a development preview, add `?platform=windows` or `?platform=linux` to see another platform's appearance. Window vibrancy on macOS needs a transparent window, which uses Tauri's `macOSPrivateApi` (not permitted on the Mac App Store). The single toolbar groups document actions, undo/redo, and visual formatting, with editing mode on the right. Secondary formatting lives in the options menu. As the window narrows, additional actions move into that menu instead of shrinking the controls. Save As, Find, the shortcut reference, tab layout, and appearance are available there. In the desktop app, toolbar menus open as native system menus on macOS and Linux; on Windows they're drawn in the app to match Windows 11's WinUI menus. macOS gets a full menu bar (File, Edit, Format, View, Window, Help), built from the same definitions in `src/menus.tsx` and `src/appMenu.ts`, which replaces the toolbar's options menu. Windows and Linux have no menu bar, like modern Windows 11 and GNOME apps; the options menu and keyboard shortcuts cover everything there. Recently opened and saved files are listed under Open recent in the options menu (File › Open Recent on macOS); on Windows they also appear in the taskbar jump list, and the installer registers Downwrite for Markdown files.
+Shortcuts use ⌘ on macOS and Ctrl on Windows and Linux, where ⌥ is Alt. Press ⌘/ in the app for the full list.
 
-macOS desktop builds use SF Symbols for toolbar, tab, menu, dialog, and table controls through `@bradleyhodges/sfsymbols` and its React SVG renderer. Icons use the original Regular-weight paths without simulated strokes. The catalogue is pinned to 7.0.4 for its established toolbar symbols; the renderer is pinned to 8.1.3 for its lightweight, unstyled entry point. The 7 catalogue was exported from an SF Symbols 7 beta snapshot. Only the selected icons are included in the app. These are SVG representations of Apple's artwork, rather than AppKit-rendered symbols with native weight, palette, or animation behavior.
+| Action | Shortcut |
+| --- | --- |
+| Visual / Source | ⌘1 / ⌘2 |
+| Bold, italic, strikethrough | ⌘B, ⌘I, ⇧⌘X |
+| Inline code, link | ⌘E, ⌘K |
+| Paragraph, heading 1–3 | ⌥⌘0 – ⌥⌘3 |
+| Bullet, numbered, task list | ⇧⌘8, ⇧⌘7, ⇧⌘9 |
+| Quote, code block | ⇧⌘B, ⌥⌘C |
+| Table, image | ⌥⌘T, ⇧⌘I |
+| Find next / previous | ⌘G / ⇧⌘G |
+| Sidebar tabs | ⌘\ |
+| Next document | ⌃Tab |
 
-The shared `@downwrite-icons` adapter is selected at build time: Tauri's `TAURI_ENV_PLATFORM=darwin` enables SF Symbols, and `windows` enables Microsoft's Fluent UI System Icons (`src/icons/fluent.tsx`, Regular style, using the 16px or 20px drawing nearest the rendered size). Linux and ordinary production web builds use Lucide. Only macOS builds include Apple's artwork. A local development preview uses the host's set. For an explicit macOS frontend build, run `TAURI_ENV_PLATFORM=darwin npm run build`. Apple licenses these system images for applications on Apple platforms; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+## Build from source
 
-- **Visual**: directly edit the rendered page. Headings, paragraphs, bold, italic, strikethrough, inline code, code blocks, quotes, nested lists, task lists, links, image URLs, and dividers.
-- **Tables**: edit cells directly. Drag a column boundary to resize it during the current edit session. Widths are not written into Markdown, recovery data, or undo history and reset when the editor reloads the document. Wide tables scroll horizontally within the table, leaving the document canvas fixed. Hover a cell for editorcn-based column and row dot menus; these insert before/after or remove the hovered column/row. Edge “+” controls append rows and columns. The Table options toolbar menu provides keyboard-accessible structural commands and cell alignment. Tab moves between cells and adds a row at the end. Enter moves to the next cell; Shift+Enter adds an inline break. Tables deliberately have one paragraph per cell and no merged cells so they remain compatible with Markdown.
-- **Source**: the Markdown itself, on the same centered page as the visual editor so switching modes keeps the text in place. It is set in monospace so tables and lists line up, with Markdown syntax characters dimmed so the words come first. Spellcheck, indentation, and find/replace are available; line numbers are off by default and can be shown from the View menu on macOS or the options menu elsewhere.
-- **Blocks**: type `/` at the beginning of a paragraph. Filter the block menu by typing, then use arrow keys and Enter.
-- **Documents**: horizontal tabs by default, or a compact sidebar tab list. Use the tab-layout button beside the editing-mode switch, or the options menu in a narrower window, to change layouts. The preference survives restarts. New sessions start with a blank document. Word/character counts and per-document undo/redo history are available in both layouts.
-- **Appearance**: light, dark, or the system theme. System fonts and native window decorations, menus, and file dialogs. No cloud account, external fonts, or analytics.
-
-Shortcuts use ⌘ on macOS and Ctrl elsewhere, following Google Docs, Notion, and Tiptap conventions where they exist: ⌘1 / ⌘2 switch between the visual editor and Markdown source; ⌥⌘0–3 set paragraph and heading levels; ⇧⌘8 / ⇧⌘7 / ⇧⌘9 make bullet, numbered, and task lists; ⇧⌘B quotes; ⌥⌘C code blocks; ⌥⌘T inserts a table and ⇧⌘I an image; B, I, ⇧X, E, and K apply bold, italic, strikethrough, inline code, and links; ⌘G / ⇧⌘G find the next and previous match; ⌘\\ toggles sidebar tabs; ⌃Tab (or ⇧⌘] / ⇧⌘[ on macOS) moves between documents; ⌘/ opens the full reference. All shortcuts are defined once in `src/shortcuts.ts`, which also labels the menus and the reference.
-
-## Files and recovery
-
-Desktop Open supports multiple UTF-8 `.md`, `.markdown`, `.mdown`, and `.txt` files. Save and Save As use native system dialogs and Rust filesystem operations.
-
-- Writes flush a temporary sibling file, then atomically replace the destination. Existing permissions are retained. On Unix, the parent directory is also flushed.
-- A SHA-256 fingerprint detects external edits and deletions. A conflicting save offers a separate tab to review the disk version, Save a Copy, or an explicit replacement. Your editor contents remain intact.
-- Unsaved changes prompt before closing a tab or quitting. Cancelled dialogs and failed saves keep the document open and dirty.
-- A save marks only the snapshot actually written as saved; edits made while a save is in progress stay dirty.
-- Documents, editing modes, tab layout, theme, and unsaved drafts recover on restart. Desktop recovery uses an atomically written `recovery.json` in Tauri's application data directory. Drafts are saved after a 300 ms pause. The footer reports recovery errors instead of claiming the draft is protected.
-- Native file access is restricted to paths selected in native dialogs and paths recorded in the app's own recovery envelope. There is no broad filesystem plugin permission.
-- CRLF/LF line endings and a UTF-8 BOM are retained. A 10 MB file limit keeps editing responsive. Invalid UTF-8 files are rejected.
-
-Switching modes or opening a file does not rewrite its Markdown. Visual edits can normalize Markdown formatting, as expected for a structured editor. Front matter, raw HTML, footnotes, and math blocks are edited in Source with a read-only visual view to prevent their unsupported structure from being lost. Undo history is in-memory and starts fresh after a restart; recovered document contents remain available.
-
-The browser preview imports local files and uses a browser save picker where supported, or downloads a Markdown copy. Atomic saves and external change checks belong to the Tauri desktop app.
-
-## Verify
+You need Node.js 22.12 or later, Rust 1.90 or later, and your platform's [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
 
 ```sh
-npm test                  # history, recovery migration, schema/Markdown tests
-npm exec playwright install chromium
-npm run test:e2e           # editing, tables, files, tabs, themes, recovery
-npm run build             # TypeScript check and production frontend
-cargo test --manifest-path src-tauri/Cargo.toml
+npm install
+npm run desktop          # run the app in development mode
+npm run desktop:build    # package an app for this platform
 ```
 
-For the project-local Rust toolchain:
+On Windows, `npm run desktop:build -- --bundles nsis` makes an installer; on Linux, `--bundles deb` makes a Debian package. See [CONTRIBUTING.md](CONTRIBUTING.md) for the browser preview, tests and how the project is put together.
 
-```sh
-RUSTUP_HOME="$PWD/.toolchains/rustup" \
-CARGO_HOME="$PWD/.toolchains/cargo" \
-PATH="$PWD/.toolchains/cargo/bin:$PATH" \
-cargo test --manifest-path src-tauri/Cargo.toml
-```
+## Built with
 
-The original icon is `public/downwrite.svg`; generated desktop icons are in `src-tauri/icons/`. Regenerate with `npm run tauri -- icon public/downwrite.svg`. Windows uses `public/downwrite-windows.svg`, which fills more of the square. After regenerating, run `npm run tauri -- icon public/downwrite-windows.svg -o <temp dir>` and copy `icon.ico`, `Square*Logo.png` and `StoreLogo.png` from it into `src-tauri/icons/`.
-
-Table controls are adapted from MIT-licensed [editorcn](https://github.com/shadcn-labs/editorcn); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). UI primitives come from [shadcn/ui Luma](https://ui.shadcn.com/docs/changelog/2026-03-luma) and Base UI.
-
-Framework references: [Tiptap Markdown](https://tiptap.dev/docs/editor/markdown), [Tiptap tables](https://tiptap.dev/docs/editor/extensions/nodes/table), [Tauri](https://v2.tauri.app/), and [CodeMirror](https://codemirror.net/).
+[Tauri 2](https://v2.tauri.app/) with a small Rust backend for file access, [React](https://react.dev/), [Tiptap](https://tiptap.dev/) and [ProseMirror](https://prosemirror.net/) for the visual editor, and [CodeMirror 6](https://codemirror.net/) for source mode. Table controls are adapted from [editorcn](https://github.com/shadcn-labs/editorcn), and the interface uses [shadcn/ui](https://ui.shadcn.com/) and [Base UI](https://base-ui.com/). Icons are SF Symbols on macOS, [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) on Windows and [Lucide](https://lucide.dev/) on Linux.
 
 ## License
 
