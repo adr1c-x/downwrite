@@ -1,0 +1,251 @@
+/* Platform appearance. main.tsx sets data-platform (mac | windows | linux | web)
+   and data-shell (desktop inside Tauri, browser otherwise) on <html>.
+   Tokens come first, then the components that use them. */
+
+:root {
+  --ui-font: system-ui, -apple-system, 'Segoe UI', sans-serif; --ui-size: 13px;
+  --toolbar-h: 52px; --control-h: 30px; --icon-button: 30px; --tab-h: 32px; --sidebar-row: 30px;
+  --control-radius: 6px; --menu-radius: 10px; --item-radius: 5px; --dialog-radius: 12px;
+  --icon-size: 16px; --item-gap: 2px; --group-gap: 12px;
+  --chrome: var(--surface); --sidebar-bg: var(--surface); --tabbar-bg: var(--surface); --hairline: var(--border);
+  --hover-fill: rgb(0 0 0 / 5%); --pressed-fill: rgb(0 0 0 / 9%); --sidebar-selected: rgb(0 0 0 / 8%);
+  --segment-bg: rgb(0 0 0 / 6%); --segment-selected: #fff; --segment-shadow: 0 0.5px 1.5px rgb(0 0 0 / 18%), 0 0 0 0.5px rgb(0 0 0 / 6%);
+  --menu-bg: rgb(250 250 250 / 82%); --menu-border: rgb(0 0 0 / 10%); --menu-highlight: var(--hover-fill); --menu-highlight-text: var(--text);
+  --menu-item-h: 30px; --menu-shadow: 0 10px 32px rgb(0 0 0 / 16%), 0 1px 3px rgb(0 0 0 / 10%);
+}
+:root[data-theme='dark'] {
+  --hover-fill: rgb(255 255 255 / 7%); --pressed-fill: rgb(255 255 255 / 12%); --sidebar-selected: rgb(255 255 255 / 10%);
+  --segment-bg: rgb(255 255 255 / 7%); --segment-selected: rgb(255 255 255 / 18%); --segment-shadow: 0 0.5px 1.5px rgb(0 0 0 / 40%);
+  --menu-bg: rgb(40 40 40 / 82%); --menu-border: rgb(255 255 255 / 12%); --menu-shadow: 0 10px 32px rgb(0 0 0 / 50%);
+}
+
+/* macOS: unified toolbar in the title bar, vibrant sidebar, system accent. */
+:root[data-platform='mac'] {
+  --ui-font: -apple-system, BlinkMacSystemFont, sans-serif; --ui-size: 13px;
+  --toolbar-h: 52px; --control-h: 30px; --icon-button: 36px; --tab-h: 28px; --sidebar-row: 28px;
+  --icon-size: 18px; --item-gap: 4px; --group-gap: 18px;
+  --control-radius: 6px; --menu-radius: 10px; --item-radius: 5px; --dialog-radius: 14px; --menu-item-h: 22px;
+  --background: #fff; --paper: #fff; --chrome: #fff; --sidebar-bg: #f0f0f0; --tabbar-bg: #ebebeb; --hairline: rgb(0 0 0 / 10%);
+  --border: rgb(0 0 0 / 10%); --text-secondary: rgb(0 0 0 / 62%); --text-muted: rgb(0 0 0 / 38%);
+  --primary: #007aff; --ring: rgb(0 122 255 / 50%); --menu-highlight: var(--primary); --menu-highlight-text: #fff;
+  --menu-bg: rgb(246 246 246 / 80%);
+}
+:root[data-platform='mac'][data-theme='dark'] {
+  --background: #1e1e1e; --paper: #1e1e1e; --chrome: #1e1e1e; --sidebar-bg: #262626; --tabbar-bg: #161616; --hairline: rgb(255 255 255 / 9%);
+  --border: rgb(255 255 255 / 10%); --text-secondary: rgb(255 255 255 / 62%); --text-muted: rgb(255 255 255 / 36%);
+  --primary: #0a84ff; --ring: rgb(10 132 255 / 50%); --menu-bg: rgb(36 36 36 / 78%);
+}
+@supports (color: -apple-system-control-accent) {
+  :root[data-platform='mac'], :root[data-platform='mac'][data-theme='dark'] { --primary: -apple-system-control-accent; --ring: color-mix(in srgb, -apple-system-control-accent 50%, transparent); }
+}
+
+/* Windows 11: Mica behind the title bar and tabs, solid layers for the toolbar and page. */
+:root[data-platform='windows'] {
+  --ui-font: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; --ui-size: 14px;
+  --icon-size: 16px; --item-gap: 2px; --group-gap: 12px;
+  --toolbar-h: 48px; --control-h: 32px; --icon-button: 40px; --tab-h: 36px; --sidebar-row: 36px;
+  --control-radius: 4px; --menu-radius: 8px; --item-radius: 4px; --dialog-radius: 8px; --menu-item-h: 32px;
+  --background: #fff; --paper: #fff; --chrome: #f9f9f9; --sidebar-bg: #f3f3f3; --tabbar-bg: #f3f3f3; --hairline: rgb(0 0 0 / 8%);
+  --border: rgb(0 0 0 / 9%); --text-secondary: rgb(0 0 0 / 62%); --text-muted: rgb(0 0 0 / 45%);
+  --primary: #005fb8; --ring: #005fb8; --menu-bg: #f9f9f9; --menu-shadow: 0 8px 16px rgb(0 0 0 / 14%);
+  --segment-selected: #fff;
+}
+:root[data-platform='windows'][data-theme='dark'] {
+  --background: #272727; --paper: #272727; --chrome: #2c2c2c; --sidebar-bg: #202020; --tabbar-bg: #202020; --hairline: rgb(0 0 0 / 35%);
+  --border: rgb(255 255 255 / 8%); --text-secondary: rgb(255 255 255 / 70%); --text-muted: rgb(255 255 255 / 45%);
+  --primary: #60cdff; --primary-foreground: #000; --ring: #60cdff; --menu-bg: #2c2c2c; --menu-shadow: 0 8px 16px rgb(0 0 0 / 40%);
+  --segment-selected: rgb(255 255 255 / 12%);
+}
+
+/* Linux: GNOME / libadwaita conventions. */
+:root[data-platform='linux'] {
+  --ui-font: system-ui, Cantarell, 'Noto Sans', Ubuntu, sans-serif; --ui-size: 14px;
+  --icon-size: 16px; --item-gap: 4px; --group-gap: 12px;
+  --toolbar-h: 47px; --control-h: 34px; --icon-button: 34px; --tab-h: 34px; --sidebar-row: 38px;
+  --control-radius: 6px; --menu-radius: 12px; --item-radius: 6px; --dialog-radius: 14px; --menu-item-h: 32px;
+  --background: #fff; --paper: #fff; --chrome: #f6f6f7; --sidebar-bg: #ebebed; --tabbar-bg: #f6f6f7; --hairline: rgb(0 0 6 / 9%);
+  --border: rgb(0 0 6 / 10%); --text-secondary: rgb(0 0 6 / 68%); --text-muted: rgb(0 0 6 / 45%);
+  --primary: #3584e4; --ring: rgb(53 132 228 / 50%); --menu-bg: #fff; --segment-selected: rgb(0 0 6 / 10%); --segment-shadow: none;
+}
+:root[data-platform='linux'][data-theme='dark'] {
+  --background: #1e1e1e; --paper: #1e1e1e; --chrome: #2e2e32; --sidebar-bg: #2e2e32; --tabbar-bg: #2e2e32; --hairline: rgb(0 0 6 / 36%);
+  --border: rgb(255 255 255 / 10%); --text-secondary: rgb(255 255 255 / 72%); --text-muted: rgb(255 255 255 / 45%);
+  --primary: #3584e4; --menu-bg: #36363a; --segment-selected: rgb(255 255 255 / 15%);
+}
+
+:root, :root[data-theme='dark'] { --brand-bg: color-mix(in srgb, var(--primary) 14%, transparent); }
+
+/* Window materials. The window is transparent in the desktop shell so vibrancy or Mica shows through. */
+:root[data-shell='desktop'][data-platform='mac'] body, :root[data-shell='desktop'][data-platform='windows'] body { background: transparent; }
+:root[data-shell='desktop'][data-platform='mac'] { --sidebar-bg: transparent; }
+:root[data-shell='desktop'][data-platform='windows'] { --sidebar-bg: transparent; --tabbar-bg: transparent; }
+/* The tab strip sits inside the editor column, so the column and root stay clear and the page paints itself. */
+:root[data-shell='desktop'][data-platform='windows'], :root[data-shell='desktop'][data-platform='windows'] .editor-column { background: transparent; }
+:root[data-shell='desktop'][data-platform='windows'] .editing-area { background: var(--paper); }
+
+/* Type and controls */
+html { font-family: var(--ui-font); }
+.app-shell { font-size: var(--ui-size); }
+/* Menu and tooltip triggers render Button with their own data-slot. */
+[data-slot='button'], button[data-slot$='-trigger'] { border-radius: var(--control-radius); font-weight: 400; }
+[data-slot='button']:active, button[data-slot$='-trigger']:active { translate: none; }
+[data-slot='input'] { border-radius: var(--control-radius); }
+[data-slot='dialog-content'] { border-radius: var(--dialog-radius); }
+:root[data-platform='mac'] [data-slot='dialog-content'] { font-size: 13px; }
+
+/* Toolbar */
+.editor-toolbar { min-height: var(--toolbar-h); height: var(--toolbar-h); padding: 0 10px; gap: 6px; background: var(--chrome); border-bottom: 1px solid var(--hairline); }
+.editor-toolbar button { height: var(--control-h); padding-inline: 8px; gap: 5px; font-size: var(--ui-size); color: var(--text-secondary); }
+.editor-toolbar button:hover:not(:disabled), .editor-toolbar button[aria-expanded='true'] { background: var(--hover-fill); color: var(--text); }
+.editor-toolbar .toolbar-button { width: var(--icon-button); padding: 0; }
+.editor-toolbar .toolbar-button[aria-pressed='true'] { background: var(--pressed-fill); color: var(--text); }
+.editor-toolbar button svg:not([class*='size-']) { width: var(--icon-size); height: var(--icon-size); }
+.editor-toolbar .block-select { min-width: 112px; padding-inline: 8px 6px; }
+/* Trailing disclosure chevrons are smaller than the action symbols, as in AppKit pop-up buttons. */
+.editor-toolbar button svg:last-child:not(:first-child) { width: 10px; height: 10px; opacity: .7; }
+.editor-toolbar .block-select svg:last-child { width: 10px; height: 10px; opacity: .7; }
+/* Related actions sit close together; groups are separated by space rather than dividers. */
+.editor-toolbar, .toolbar-groups, .format-tools, .toolbar-view-actions { gap: var(--group-gap); }
+.toolbar-group { gap: var(--item-gap); }
+
+/* Segmented control for Visual / Source */
+.mode-switch { padding: 2px; gap: 1px; background: var(--segment-bg); border-radius: calc(var(--control-radius) + 2px); }
+.editor-toolbar .mode-switch button { height: calc(var(--control-h) - 4px); padding-inline: 10px; gap: 6px; border-radius: var(--control-radius); }
+.editor-toolbar .mode-switch button:hover:not(:disabled) { background: none; }
+.editor-toolbar .mode-switch .selected, .editor-toolbar .mode-switch .selected:hover:not(:disabled) { background: var(--segment-selected); box-shadow: var(--segment-shadow); color: var(--text); }
+/* Segment symbols match the label text rather than the toolbar's action icons. */
+.editor-toolbar .mode-switch button svg:not([class*='size-']) { width: calc(var(--ui-size) + 1px); height: calc(var(--ui-size) + 1px); }
+
+/* Horizontal tabs: a flat tab bar below the toolbar (macOS, GNOME); above it on Windows. */
+.tab-strip.horizontal { padding: 0; background: var(--tabbar-bg); border-bottom: 1px solid var(--hairline); }
+.horizontal .tabs { gap: 0; padding: 0; }
+.horizontal .document-tab { flex: 1 1 0; min-width: 140px; max-width: none; height: var(--tab-h); padding: 0 6px; border-radius: 0; color: var(--text-secondary); position: relative; }
+.horizontal .document-tab + .document-tab { border-left: 1px solid var(--hairline); }
+.horizontal .document-tab:hover { background: var(--hover-fill); }
+.horizontal .document-tab.active, .horizontal .document-tab.active:hover { background: var(--chrome); color: var(--text); box-shadow: none; }
+.document-tab .tab-label { font-size: 12px; gap: 6px; }
+.horizontal .document-tab .tab-label { justify-content: center; }
+.horizontal .tab-label svg { display: none; }
+.horizontal .document-tab .tab-close { order: -1; position: absolute; left: 4px; margin: 0; }
+.tab-close { width: 18px; height: 18px; opacity: 0; border-radius: 4px; }
+.tab-close svg { width: 10px; height: 10px; }
+.document-tab:hover .tab-close, .document-tab.active .tab-close, .tab-close:focus-visible { opacity: .7; }
+.tab-close:hover { opacity: 1; background: var(--hover-fill); }
+
+:root[data-platform='windows'] .editor-column > .tab-strip.horizontal { order: -1; padding: 8px 8px 0; border-bottom: 0; }
+:root[data-platform='windows'] .horizontal .tabs { gap: 2px; }
+
+/* Windows desktop: the tab strip (or, with sidebar tabs, the toolbar) is the title bar, as in Edge
+   and Terminal. Free space drags the window; the caption buttons match Windows' own: 46px wide,
+   full height, 10px glyphs, a red close hover, and dimmed glyphs while the window is inactive. */
+:root[data-shell='desktop'][data-platform='windows'] .horizontal .tabs { width: auto; flex: 0 1 auto; }
+/* The tab row now sizes to its tabs, so they need a width rather than only a flex basis. */
+:root[data-shell='desktop'][data-platform='windows'] .horizontal .document-tab { width: 240px; }
+.title-drag { flex: 1 1 auto; min-width: 46px; align-self: stretch; }
+.window-controls { display: flex; flex-shrink: 0; align-self: stretch; }
+.horizontal .window-controls { margin: -8px -8px 0 0; }
+.editor-toolbar .window-controls { height: var(--toolbar-h); margin-right: -10px; }
+/* Undo the toolbar's button styles. */
+.editor-toolbar .caption-button { height: auto; padding: 0; border-radius: 0; font-size: 10px; color: var(--text); }
+.caption-button { width: 46px; display: flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--text); font: 10px 'Segoe Fluent Icons', 'Segoe MDL2 Assets'; }
+.caption-button:hover { background: rgb(0 0 0 / 6%); }
+.caption-button:active { background: rgb(0 0 0 / 4%); color: var(--text-secondary); }
+:root[data-theme='dark'] .caption-button:hover { background: rgb(255 255 255 / 6%); }
+:root[data-theme='dark'] .caption-button:active { background: rgb(255 255 255 / 4%); }
+/* :root raises these above the dark theme's hover in both themes. */
+:root .caption-button.close:hover { background: #c42b1c; color: #fff; }
+:root .caption-button.close:active { background: rgb(196 43 28 / 90%); color: rgb(255 255 255 / 70%); }
+:root[data-window-inactive] .caption-button:not(:hover) { color: var(--text-muted); }
+:root[data-platform='windows'] .horizontal .document-tab { flex: 0 1 240px; min-width: 120px; border: 0; border-radius: 8px 8px 0 0; padding: 0 6px 0 12px; }
+:root[data-platform='windows'] .horizontal .document-tab .tab-label { justify-content: flex-start; }
+:root[data-platform='windows'] .horizontal .tab-label svg { display: block; }
+:root[data-platform='windows'] .horizontal .document-tab .tab-close { order: 0; position: static; width: 28px; height: 28px; }
+:root[data-platform='windows'] .document-tab .tab-label { font-size: 12px; }
+/* WinUI glyph sizes, which Fluent icons are drawn at: 16px for tab and segment
+   icons, 12px for tab close buttons and ComboBox-style chevrons. */
+:root[data-platform='windows'] .tab-label svg,
+:root[data-platform='windows'] .editor-toolbar .mode-switch button svg:not([class*='size-']) { width: 16px; height: 16px; }
+:root[data-platform='windows'] .tab-close svg,
+:root[data-platform='windows'] .editor-toolbar button svg:last-child:not(:first-child),
+:root[data-platform='windows'] .editor-toolbar .block-select svg:last-child { width: 12px; height: 12px; }
+
+:root[data-platform='linux'] .tab-strip.horizontal { padding: 4px 6px; }
+:root[data-platform='linux'] .horizontal .tabs { gap: 4px; }
+:root[data-platform='linux'] .horizontal .document-tab { border: 0; border-radius: var(--control-radius); }
+:root[data-platform='linux'] .horizontal .document-tab.active { background: var(--pressed-fill); }
+
+/* Sidebar */
+.sidebar-tabs { width: 220px; background: var(--sidebar-bg); border-right: 1px solid var(--hairline); }
+.tab-strip.vertical { padding: 0 10px 10px; }
+.tab-list-heading { padding: 12px 8px 6px; font-size: 11px; font-weight: 600; color: var(--text-muted); }
+.vertical .document-tab { height: var(--sidebar-row); margin-bottom: 1px; padding: 0 4px 0 8px; border-radius: var(--item-radius); color: var(--text); }
+.vertical .document-tab.active { background: var(--sidebar-selected); }
+.vertical .document-tab .tab-label { font-size: var(--ui-size); }
+.vertical .tab-label svg { color: var(--primary); }
+:root[data-platform='windows'] .vertical .document-tab.active { position: relative; }
+:root[data-platform='windows'] .vertical .document-tab.active::before { content: ''; position: absolute; left: 0; top: 50%; width: 3px; height: 16px; margin-top: -8px; border-radius: 2px; background: var(--primary); }
+
+/* macOS title bar: traffic lights sit over the sidebar, or over the toolbar's leading edge. */
+:root[data-shell='desktop'][data-platform='mac'] .sidebar-titlebar { display: block; height: var(--toolbar-h); flex-shrink: 0; }
+:root[data-shell='desktop'][data-platform='mac']:not([data-fullscreen]) .main[data-tab-layout='horizontal'] .editor-toolbar { padding-left: 100px; }
+:root[data-shell='desktop'][data-platform='mac'] .tab-list-heading { padding-top: 0; }
+
+/* Status bar */
+.status-bar { min-height: 24px; height: 24px; padding: 0 12px; font-size: 11px; background: var(--chrome); border-top: 1px solid var(--hairline); color: var(--text-muted); }
+
+/* Menus */
+:is([data-slot='dropdown-menu-content'], [data-slot='dropdown-menu-sub-content']) { min-width: 200px; padding: 5px; border-radius: var(--menu-radius); background: var(--menu-bg); color: var(--text); box-shadow: var(--menu-shadow); --tw-ring-color: var(--menu-border); }
+[data-slot='dropdown-menu-item'], [data-slot='dropdown-menu-sub-trigger'] { min-height: var(--menu-item-h); padding: 0 10px; gap: 8px; border-radius: var(--item-radius); font-size: var(--ui-size); font-weight: 400; color: var(--text); }
+:is([data-slot='dropdown-menu-content'], [data-slot='dropdown-menu-sub-content']) :is([data-slot='dropdown-menu-item'], [data-slot='dropdown-menu-sub-trigger']):is([data-highlighted], :focus) { background: var(--menu-highlight); color: var(--menu-highlight-text); }
+:is([data-slot='dropdown-menu-content'], [data-slot='dropdown-menu-sub-content']) :is([data-slot='dropdown-menu-item'], [data-slot='dropdown-menu-sub-trigger']):is([data-highlighted], :focus) * { color: inherit; }
+[data-slot='dropdown-menu-label'] { padding: 6px 10px 3px; font-size: 11px; font-weight: 600; color: var(--text-muted); }
+[data-slot='dropdown-menu-separator'] { margin: 5px 10px; }
+.downwrite-menu kbd { font-size: var(--ui-size); color: var(--text-muted); }
+[data-highlighted] kbd { color: inherit; opacity: .8; }
+.document-menu { min-width: 250px; }
+:root[data-platform='mac'] [data-slot='dropdown-menu-item'] svg { width: 15px; height: 15px; }
+
+/* Windows menus follow WinUI's MenuFlyout (Notepad, Paint, Edge) rather than Win32's compact
+   menus: 4px insets, 36px rows with rounded highlights, a 16px icon column, muted shortcuts,
+   checks in their own leading column, separators edge to edge, and no group headings. */
+:root[data-platform='windows'] { --menu-item-h: 36px; --menu-highlight: rgb(0 0 0 / 4%); }
+:root[data-platform='windows'][data-theme='dark'] { --menu-highlight: rgb(255 255 255 / 6%); }
+:root[data-platform='windows'] :is([data-slot='dropdown-menu-content'], [data-slot='dropdown-menu-sub-content']) { width: max-content; min-width: 240px; padding: 4px; border-radius: var(--menu-radius); }
+:root[data-platform='windows'] :is([data-slot='dropdown-menu-item'], [data-slot='dropdown-menu-sub-trigger']) { padding: 0 12px; gap: 12px; white-space: nowrap; }
+:root[data-platform='windows'] :is([data-slot='dropdown-menu-content'], [data-slot='dropdown-menu-sub-content']):has([data-slot='dropdown-menu-item'] > svg) .menu-icon { display: inline-block; width: 16px; flex-shrink: 0; }
+:root[data-platform='windows'] [data-slot='dropdown-menu-sub-trigger'][data-popup-open] { background: var(--menu-highlight); }
+:root[data-platform='windows'] [data-slot='dropdown-menu-label'] { display: none; }
+:root[data-platform='windows'] [data-slot='dropdown-menu-separator'] { margin: 4px -4px; background: var(--hairline); }
+:root[data-platform='windows'] .downwrite-menu kbd { padding-left: 24px; }
+:root[data-platform='windows'] :is([data-slot='dropdown-menu-content'], [data-slot='dropdown-menu-sub-content']):has(.menu-check) :is([data-slot='dropdown-menu-item'], [data-slot='dropdown-menu-sub-trigger']) { padding-left: 40px; }
+:root[data-platform='windows'] .menu-check { position: absolute; left: 12px; margin: 0; }
+.popover { border-radius: var(--menu-radius); background: var(--menu-bg); backdrop-filter: blur(30px) saturate(1.5); box-shadow: var(--menu-shadow); }
+.popover button { border-radius: var(--item-radius); padding: 5px 8px; }
+.slash-menu button.selected { background: var(--menu-highlight); color: var(--menu-highlight-text); }
+.slash-menu button.selected small, .slash-menu button.selected .block-glyph { color: inherit; }
+
+/* Document */
+.recovery-banner, .syntax-notice { background: var(--brand-bg); }
+.find-bar { background: var(--chrome); border-bottom-color: var(--hairline); }
+.downwrite-document .tableWrapper { border-radius: var(--dialog-radius); }
+
+/* Narrow windows tighten the space between groups before actions move into the overflow menu. */
+/* Matches the platform blocks' specificity so it overrides them. */
+@media (max-width: 980px) { :root[data-platform] { --group-gap: 8px; --item-gap: 2px; } }
+@media (max-width: 870px) { :root[data-platform] { --icon-button: 32px; } }
+
+/* Keyboard shortcuts in tooltips and the shortcut reference */
+.tooltip-shortcut { margin-left: 8px; opacity: .65; font: inherit; color: inherit; }
+.shortcut-list { max-height: min(60vh, 520px); overflow-y: auto; margin-right: -8px; padding-right: 8px; }
+.shortcut-list section + section { margin-top: 14px; }
+.shortcut-list h3 { margin: 0 0 2px; font-size: 11px; font-weight: 600; color: var(--text-muted); }
+.shortcut-list > section > div { display: flex; align-items: center; justify-content: space-between; padding: 5px 0; font-size: var(--ui-size); border-bottom: 1px solid var(--hairline); }
+.shortcut-list > section > div:last-child { border-bottom: 0; }
+.shortcut-list kbd { font-family: inherit; font-size: var(--ui-size); color: var(--text-secondary); }
+
+/* Markdown source: monospace so tables and lists line up. */
+:root { --source-font: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, 'Cascadia Mono', Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace; }
+
+/* Narrow windows keep the Visual / Source labels and drop their icons. */
+@media (max-width: 760px) { .mode-switch svg { display: none; } }
+@media (max-width: 980px) { :root:has([data-tab-layout='vertical']) .mode-switch svg { display: none; } }

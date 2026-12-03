@@ -1,0 +1,27 @@
+{
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Downwrite",
+        "width": 1240,
+        "height": 880,
+        "minWidth": 720,
+        "minHeight": 540,
+        "decorations": false,
+        "shadow": true,
+        "transparent": true,
+        "windowEffects": {
+          "effects": [
+            "mica"
+          ]
+        }
+      }
+    ]
+  },
+  "bundle": {
+    "targets": [
+      "nsis"
+    ]
+  }
+}

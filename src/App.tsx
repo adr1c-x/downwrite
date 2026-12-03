@@ -1,0 +1,397 @@
+import { useEffect, useRef, useState } from 'react';
+import { getCurrentWindow } from '@tauri-apps/api/window';
+import { FileText, X, Check, Circle } from '@downwrite-icons';
+import WorkspaceChrome from './WorkspaceChrome';
+import type { EditorCommand, EditorHandle } from './EditorPane';
+import { DocumentHistory } from './history';
+import { listen } from '@tauri-apps/api/event';
+import { checkForUpdate, clearRecent, desktop, failureMessage, installUpdate, loadSession, makeDefaultMarkdownApp, openFiles, updatesSupported, openRecent, persistSession, recentFiles, reloadFile, saveFile, takeLaunchFiles } from './files';
+import type { OpenedFiles, RecentFile } from './files';
+import { isDirty, makeDocument } from './types';
+import type { DiskDocument, DocumentState, EditMode, FileFailure, Session, Theme, TabLayout } from './types';
+import { restoreDocuments } from './session';
+import { sourceOnlyReason } from './extensions';
+import { useAppMenu } from './appMenu';
+import { actionForKey, reference, referenceKeys } from './shortcuts';
+import type { AppAction } from './shortcuts';
+import { Button } from './components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './components/ui/dialog';
+
+interface DialogState { title: string; message: string; choices: { value: string; label: string; primary?: boolean; danger?: boolean }[]; resolve: (choice: string) => void }
+
+function SaveDialog({ dialog, finish }: { dialog: DialogState; finish: (choice: string) => void }) {
+  return <Dialog open onOpenChange={open => { if (!open) finish('cancel'); }}>
+    <DialogContent showCloseButton={false}>
+      <DialogHeader><FileText className="mb-3 text-muted-foreground" size={28} /><DialogTitle>{dialog.title}</DialogTitle><DialogDescription>{dialog.message}</DialogDescription></DialogHeader>
+      <DialogFooter className="flex-wrap">{dialog.choices.map(choice => <Button key={choice.value} variant={choice.primary ? 'default' : choice.danger ? 'destructive' : 'outline'} onClick={() => finish(choice.value)}>{choice.label}</Button>)}</DialogFooter>
+    </DialogContent>
+  </Dialog>;
+}
+
+export default function App() {
+  const [documents, setDocuments] = useState<DocumentState[]>([]);
+  const [activeId, setActiveId] = useState('');
+  const [loaded, setLoaded] = useState(false);
+  const [theme, setTheme] = useState<Theme>('system');
+  const [tabLayout, setTabLayout] = useState<TabLayout>('horizontal');
+  const [lineNumbers, setLineNumbers] = useState(false);
+  const [systemDark, setSystemDark] = useState(matchMedia('(prefers-color-scheme: dark)').matches);
+  const [dialog, setDialog] = useState<DialogState | null>(null);
+  const [toast, setToast] = useState<{ text: string; error: boolean } | null>(null);
+  const [draftStatus, setDraftStatus] = useState<'pending' | 'safe' | 'error'>('safe');
+  const [saving, setSaving] = useState(false);
+  const [help, setHelp] = useState(false);
+  const [recovered, setRecovered] = useState(0);
+  const [recent, setRecent] = useState<RecentFile[]>([]);
+  const documentsRef = useRef(documents);
+  const activeRef = useRef(activeId);
+  const histories = useRef(new Map<string, DocumentHistory>());
+  const editorHandle = useRef<EditorHandle>(null);
+  const pendingSaves = useRef(new Set<string>());
+  const sessionQueue = useRef(Promise.resolve());
+  const approvedClose = useRef(false);
+  const closePending = useRef(false);
+  const actions = useRef<(action: AppAction) => void>(() => {});
+  const currentSession = useRef<Session>({ documents, activeId, theme, tabLayout, lineNumbers });
+  const dark = theme === 'dark' || (theme === 'system' && systemDark);
+  const active = documents.find(doc => doc.id === activeId) ?? documents[0];
+  documentsRef.current = documents; activeRef.current = active?.id ?? '';
+  currentSession.current = { documents, activeId: active?.id ?? '', theme, tabLayout, lineNumbers };
+
+  const notify = (text: string, error = false) => setToast({ text, error });
+  const updateDocuments = (update: (docs: DocumentState[]) => DocumentState[]) => {
+    const next = update(documentsRef.current); documentsRef.current = next; setDocuments(next);
+    currentSession.current = { ...currentSession.current, documents: next };
+  };
+  const activate = (id: string) => { histories.current.get(activeRef.current)?.breakGroup(); activeRef.current = id; setActiveId(id); currentSession.current.activeId = id; };
+  const history = (doc: DocumentState) => {
+    if (!histories.current.has(doc.id)) histories.current.set(doc.id, new DocumentHistory(doc.content));
+    return histories.current.get(doc.id)!;
+  };
+
+  const ask = (title: string, message: string, choices: DialogState['choices']) => new Promise<string>(resolve => setDialog({ title, message, choices, resolve }));
+  const finishDialog = (choice: string) => { dialog?.resolve(choice); setDialog(null); };
+  const queueRecovery = (session: Session) => {
+    sessionQueue.current = sessionQueue.current.catch(() => {}).then(() => persistSession(session));
+    return sessionQueue.current;
+  };
+
+  const updateCheck = useRef(false);
+  const checkUpdates = async (quiet: boolean) => {
+    if (!updatesSupported() || updateCheck.current) return;
+    updateCheck.current = true;
+    try {
+      if (await checkForUpdate(quiet) !== 'install') return;
+      notify('Downloading the update…');
+      // Unsaved edits come back after the relaunch from the recovery session.
+      await queueRecovery(currentSession.current);
+      await installUpdate();
+    } catch (error) { notify(failureMessage(error), true); }
+    finally { updateCheck.current = false; }
+  };
+
+  useEffect(() => {
+    let live = true;
+    loadSession().then(session => {
+      if (!live) return;
+      const docs = restoreDocuments(session?.documents);
+      setDocuments(docs); documentsRef.current = docs;
+      setActiveId(session?.activeId && docs.some(doc => doc.id === session.activeId) ? session.activeId : docs[0].id);
+      if (session) { setTheme(['system', 'light', 'dark'].includes(session.theme) ? session.theme : 'system'); setTabLayout(session.tabLayout === 'vertical' ? 'vertical' : 'horizontal'); setLineNumbers(session.lineNumbers === true); setRecovered(docs.filter(isDirty).length); }
+      docs.forEach(doc => histories.current.set(doc.id, new DocumentHistory(doc.content)));
+      setLoaded(true);
+    }).catch(error => {
+      if (!live) return;
+      const doc = makeDocument();
+      setDocuments([doc]); documentsRef.current = [doc]; setActiveId(doc.id); setLoaded(true); notify(failureMessage(error), true);
+    });
+    const media = matchMedia('(prefers-color-scheme: dark)');
+    const listener = () => setSystemDark(media.matches);
+    media.addEventListener('change', listener);
+    return () => { live = false; media.removeEventListener('change', listener); };
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document.documentElement.classList.toggle('dark', dark);
+    document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+  }, [dark]);
+
+  useEffect(() => {
+    // macOS hides the traffic lights in full screen, so the toolbar drops their inset.
+    if (!desktop || document.documentElement.dataset.platform !== 'mac') return;
+    const window = getCurrentWindow();
+    const sync = () => window.isFullscreen().then(full => { document.documentElement.toggleAttribute('data-fullscreen', full); }).catch(() => {});
+    sync();
+    const unlisten = window.onResized(sync);
+    return () => { void unlisten.then(stop => stop()); };
+  }, []);
+
+  useEffect(() => {
+    if (desktop && loaded) getCurrentWindow().setTheme(theme === 'system' ? null : theme).catch(error => notify(failureMessage(error), true));
+  }, [theme, loaded]);
+
+  useEffect(() => {
+    if (!loaded) return;
+    setDraftStatus('pending');
+    const timeout = setTimeout(() => {
+      queueRecovery(currentSession.current).then(() => setDraftStatus('safe')).catch(error => { setDraftStatus('error'); notify(`Recovery draft could not be stored: ${failureMessage(error)}`, true); });
+    }, 300);
+    return () => clearTimeout(timeout);
+  }, [documents, activeId, theme, tabLayout, lineNumbers, loaded]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timeout = setTimeout(() => setToast(null), toast.error ? 9000 : 3500);
+    return () => clearTimeout(timeout);
+  }, [toast]);
+
+  useEffect(() => {
+    if (!active) return;
+    const title = `${isDirty(active) ? '● ' : ''}${active.name} — Downwrite`;
+    document.title = title;
+    if (desktop) getCurrentWindow().setTitle(title).catch(() => {});
+  }, [active?.name, active?.content, active?.savedContent]);
+
+  const changeContent = (content: string) => {
+    const doc = documentsRef.current.find(d => d.id === activeRef.current);
+    if (!doc || content === doc.content) return;
+    history(doc).record(content);
+    updateDocuments(docs => docs.map(d => d.id === doc.id ? { ...d, content } : d));
+  };
+
+  const undo = () => {
+    const doc = documentsRef.current.find(d => d.id === activeRef.current);
+    if (!doc || !history(doc).canUndo) return;
+    const content = history(doc).undo(); updateDocuments(docs => docs.map(d => d.id === doc.id ? { ...d, content } : d));
+  };
+  const redo = () => {
+    const doc = documentsRef.current.find(d => d.id === activeRef.current);
+    if (!doc || !history(doc).canRedo) return;
+    const content = history(doc).redo(); updateDocuments(docs => docs.map(d => d.id === doc.id ? { ...d, content } : d));
+  };
+
+  const newDocument = () => {
+    let n = 1;
+    while (documentsRef.current.some(doc => doc.name === `Untitled${n === 1 ? '' : ` ${n}`}.md`)) n++;
+    const doc = makeDocument({ name: `Untitled${n === 1 ? '' : ` ${n}`}.md` });
+    histories.current.set(doc.id, new DocumentHistory(''));
+    updateDocuments(docs => [...docs, doc]); activate(doc.id);
+    setTimeout(() => editorHandle.current?.focus(), 100);
+  };
+
+  /** Adds opened files as tabs, or switches to a tab that already has the file. */
+  const addFiles = (files: DiskDocument[]) => {
+    let last = '';
+    updateDocuments(docs => {
+      const next = [...docs];
+      files.forEach(file => {
+        const existing = file.path && next.find(doc => doc.path === file.path);
+        if (existing) { last = existing.id; return; }
+        const doc = makeDocument(file);
+        if (sourceOnlyReason(doc.content)) doc.mode = 'source';
+        histories.current.set(doc.id, new DocumentHistory(doc.content)); next.push(doc); last = doc.id;
+      });
+      return next;
+    });
+    if (last) activate(last);
+  };
+
+  const open = async () => {
+    try { addFiles(await openFiles()); } catch (error) { notify(failureMessage(error), true); }
+  };
+
+  const openRecentFile = async (path: string) => {
+    try { addFiles([await openRecent(path)]); } catch (error) { notify(failureMessage(error), true); }
+  };
+  const clearRecentFiles = () => { clearRecent().catch(error => notify(failureMessage(error), true)); };
+
+  const openedFromSystem = ({ documents: files, errors }: OpenedFiles) => {
+    addFiles(files);
+    if (errors.length) notify(`Could not open ${errors.join('; ')}`, true);
+  };
+  const openedFromSystemRef = useRef(openedFromSystem); openedFromSystemRef.current = openedFromSystem;
+  const checkUpdatesRef = useRef(checkUpdates); checkUpdatesRef.current = checkUpdates;
+
+  useEffect(() => {
+    if (!desktop) return;
+    recentFiles().then(setRecent).catch(() => {});
+    const stops = [listen<RecentFile[]>('recent-changed', event => setRecent(event.payload))];
+    return () => { stops.forEach(stop => void stop.then(unlisten => unlisten())); };
+  }, []);
+
+  useEffect(() => {
+    // Files from Explorer or the jump list open once the restored session is in place.
+    if (!desktop || !loaded) return;
+    takeLaunchFiles().then(opened => openedFromSystemRef.current(opened)).catch(error => notify(failureMessage(error), true));
+    // Look for a new version once per launch, after the session is back; it only speaks up if there is one.
+    void checkUpdatesRef.current(true);
+    const stop = listen<OpenedFiles>('open-files', event => openedFromSystemRef.current(event.payload));
+    return () => { void stop.then(unlisten => unlisten()); };
+  }, [loaded]);
+
+  const save = async (id = activeRef.current, saveAs = false, force = false): Promise<boolean> => {
+    const doc = documentsRef.current.find(d => d.id === id);
+    if (!doc || pendingSaves.current.has(id)) return false;
+    pendingSaves.current.add(id); setSaving(true); history(doc).breakGroup();
+    let conflict = false;
+    try {
+      const result = await saveFile(doc, saveAs, force);
+      if (!result) return false;
+      updateDocuments(docs => docs.map(d => d.id === id ? { ...d, name: result.name, path: result.path, version: result.version, savedContent: doc.content } : d));
+      notify(desktop || result.path ? `Saved ${result.name}` : `Saved a copy of ${result.name}`);
+      await queueRecovery(currentSession.current);
+      return true;
+    } catch (error) {
+      if ((error as FileFailure)?.kind === 'conflict') conflict = true;
+      else notify(failureMessage(error), true);
+    } finally { pendingSaves.current.delete(id); setSaving(pendingSaves.current.size > 0); }
+    if (conflict) {
+      const choice = await ask('File changed on disk', `${doc.name} was changed or removed outside Downwrite. Your edits are safe here. Choose how to continue.`, [
+        { value: 'cancel', label: 'Cancel' }, { value: 'reload', label: 'Review disk version' }, { value: 'copy', label: 'Save a copy', primary: true }, { value: 'overwrite', label: 'Replace disk file', danger: true },
+      ]);
+      if (choice === 'copy') return save(id, true);
+      if (choice === 'overwrite') return save(id, false, true);
+      if (choice === 'reload' && doc.path) {
+        try {
+          const disk = await reloadFile(doc.path);
+          const copy = makeDocument({ ...disk, name: `${disk.name} (disk version)`, path: null });
+          updateDocuments(docs => [...docs, copy]); activate(copy.id);
+          notify('Opened the disk version in a separate tab. Your edits are still in the original tab.');
+        } catch (error) { notify(failureMessage(error), true); }
+      }
+    }
+    return false;
+  };
+
+  const approveDocumentClose = async (doc: DocumentState) => {
+    if (!isDirty(doc)) return 'keep';
+    activate(doc.id);
+    const choice = await ask('Save changes?', `${doc.name} has edits that have not been saved to a file.`, [
+      { value: 'cancel', label: 'Cancel' }, { value: 'discard', label: 'Discard changes', danger: true }, { value: 'save', label: 'Save changes', primary: true },
+    ]);
+    if (choice === 'save') return await save(doc.id) && !isDirty(documentsRef.current.find(d => d.id === doc.id)!) ? 'keep' : 'cancel';
+    return choice;
+  };
+
+  const closeDocument = async (id = activeRef.current) => {
+    if (closePending.current || pendingSaves.current.has(id)) return;
+    closePending.current = true;
+    try {
+      const doc = documentsRef.current.find(d => d.id === id); if (!doc) return;
+      if (await approveDocumentClose(doc) === 'cancel') return;
+      const index = documentsRef.current.findIndex(d => d.id === id);
+      updateDocuments(docs => docs.filter(d => d.id !== id)); histories.current.delete(id);
+      if (!documentsRef.current.length) newDocument();
+      else if (activeRef.current === id) activate(documentsRef.current[Math.min(index, documentsRef.current.length - 1)].id);
+    } finally { closePending.current = false; }
+  };
+
+  const switchMode = (mode?: 'visual' | 'source') => {
+    const doc = documentsRef.current.find(d => d.id === activeRef.current); if (!doc) return;
+    history(doc).breakGroup();
+    updateDocuments(docs => docs.map(d => d.id === doc.id ? { ...d, mode: mode ?? (d.mode === 'visual' ? 'source' : 'visual') } : d));
+  };
+
+  actions.current = action => {
+    if (dialog || help) return;
+    if (action === 'new') newDocument();
+    if (action === 'open') void open();
+    if (action === 'save') void save();
+    if (action === 'save-as') void save(activeRef.current, true);
+    if (action === 'close') void closeDocument();
+    if (action === 'undo') undo();
+    if (action === 'redo') redo();
+    if (action === 'quit' && desktop) void getCurrentWindow().close();
+    if (action === 'find') editorHandle.current?.find();
+    if (action === 'find-next' || action === 'find-previous') editorHandle.current?.findNext(action === 'find-next' ? 1 : -1);
+    if (action === 'shortcuts') setHelp(true);
+    if (action === 'check-updates') void checkUpdates(false);
+    if (action === 'make-default' && desktop) {
+      makeDefaultMarkdownApp().then(result => {
+        if (result === 'already') notify('Downwrite is already the default app for Markdown files');
+        if (result === 'changed') notify('Markdown files now open in Downwrite');
+      }).catch(error => notify(failureMessage(error), true));
+    }
+    if (action === 'mode:visual' || action === 'mode:source') switchMode(action.slice(5) as EditMode);
+    if (action === 'next-document' || action === 'previous-document') {
+      const docs = documentsRef.current, index = docs.findIndex(doc => doc.id === activeRef.current);
+      const next = docs[(index + (action === 'next-document' ? 1 : -1) + docs.length) % docs.length];
+      if (next && docs.length > 1) activate(next.id);
+    }
+    if (action === 'toggle-line-numbers') setLineNumbers(shown => !shown);
+    if (action === 'toggle-sidebar') setTabLayout(layout => layout === 'vertical' ? 'horizontal' : 'vertical');
+    if (action.startsWith('theme:')) setTheme(action.slice(6) as Theme);
+    if (action.startsWith('format:')) editorHandle.current?.command(action.slice(7) as EditorCommand);
+  };
+
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => {
+      if (dialog || document.querySelector('[role="dialog"]')) return;
+      const action = actionForKey(event);
+      if (!action) return;
+      // Handled here so the editors' own keymaps and the menu bar don't act twice.
+      event.preventDefault();
+      event.stopPropagation();
+      actions.current(action);
+    };
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      if (!desktop && documentsRef.current.some(isDirty)) { event.preventDefault(); event.returnValue = ''; }
+    };
+    window.addEventListener('keydown', handleKey, true); window.addEventListener('beforeunload', beforeUnload);
+    return () => { window.removeEventListener('keydown', handleKey, true); window.removeEventListener('beforeunload', beforeUnload); };
+  }, [dialog]);
+
+  useEffect(() => {
+    if (!desktop) return;
+    let disposed = false;
+    const cleanups: (() => void)[] = [];
+    const add = (cleanup: () => void) => { if (disposed) cleanup(); else cleanups.push(cleanup); };
+    void getCurrentWindow().onCloseRequested(async event => {
+      if (approvedClose.current) return;
+      event.preventDefault();
+      if (closePending.current || pendingSaves.current.size) return;
+      closePending.current = true;
+      try {
+        const discarded = new Set<string>();
+        for (const doc of [...documentsRef.current]) {
+          const choice = await approveDocumentClose(doc);
+          if (choice === 'cancel') return;
+          if (choice === 'discard') discarded.add(doc.id);
+        }
+        updateDocuments(docs => docs.map(doc => discarded.has(doc.id) ? { ...doc, content: doc.savedContent } : doc));
+        await queueRecovery(currentSession.current);
+        approvedClose.current = true;
+        await getCurrentWindow().destroy();
+      } catch (error) { notify(failureMessage(error), true); }
+      finally { closePending.current = false; }
+    }).then(add);
+    return () => { disposed = true; cleanups.forEach(cleanup => cleanup()); };
+  }, []);
+
+  const menuHistory = active ? history(active) : null;
+  useAppMenu({
+    canUndo: !!menuHistory?.canUndo, canRedo: !!menuHistory?.canRedo, saving,
+    canFormat: !!active && active.mode === 'visual' && !sourceOnlyReason(active.content),
+    mode: active?.mode ?? 'visual', tabLayout, theme, lineNumbers, recent,
+  }, action => actions.current(action), { open: path => { void openRecentFile(path); }, clear: clearRecentFiles });
+
+  if (!loaded || !active) return <div className="startup"><p>Loading…</p></div>;
+
+  const activeHistory = history(active);
+
+  return <div className="app-shell">
+    <WorkspaceChrome documents={documents} active={active} tabLayout={tabLayout} theme={theme} lineNumbers={lineNumbers} onLineNumbers={() => setLineNumbers(shown => !shown)} dark={dark} saving={saving} canUndo={activeHistory.canUndo} canRedo={activeHistory.canRedo} draftStatus={draftStatus} recovered={recovered} editorHandle={editorHandle} onActivate={activate} onClose={id => { void closeDocument(id); }} onNew={newDocument} onOpen={() => { void open(); }} recent={recent} onOpenRecent={path => { void openRecentFile(path); }} onClearRecent={clearRecentFiles} onSave={() => { void save(); }} onSaveAs={() => { void save(active.id, true); }} onChange={changeContent} onUndo={undo} onRedo={redo} onMode={switchMode} onTabLayout={setTabLayout} onTheme={setTheme} onShortcuts={() => setHelp(true)} onCheckUpdates={() => { void checkUpdates(false); }} onDismissRecovery={() => setRecovered(0)} />
+    {toast && <div className={`toast ${toast.error ? 'error' : ''}`} role="status">{toast.error ? <Circle size={15} /> : <Check size={15} />}<span>{toast.text}</span><button aria-label="Dismiss notification" onClick={() => setToast(null)}><X size={14} /></button></div>}
+    {dialog && <SaveDialog dialog={dialog} finish={finishDialog} />}
+    <Dialog open={help} onOpenChange={setHelp}>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Keyboard shortcuts</DialogTitle><DialogDescription>Use these shortcuts while editing in Downwrite.</DialogDescription></DialogHeader>
+        <div className="shortcut-list">{reference.map(group => <section key={group.title}>
+          <h3>{group.title}</h3>
+          {group.items.map(([label, entry]) => <div key={label}><span>{label}</span><kbd>{referenceKeys(entry)}</kbd></div>)}
+        </section>)}</div>
+      </DialogContent>
+    </Dialog>
+  </div>;
+}

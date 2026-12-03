@@ -1,0 +1,11 @@
+node_modules/
+dist/
+src-tauri/target/
+.toolchains/
+test-results/
+playwright-report/
+release/
+src-tauri/gen/
+*.tsbuildinfo
+.DS_Store
+*.local

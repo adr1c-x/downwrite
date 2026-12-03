@@ -1,0 +1,43 @@
+[package]
+name = "downwrite"
+version = "0.2.0"
+description = "Local Markdown editor"
+authors = ["Downwrite"]
+license = "MIT"
+repository = "https://github.com/adr1c-x/downwrite"
+edition = "2021"
+rust-version = "1.90"
+
+# The executable is named for the app so macOS shows "Downwrite" in the Dock even
+# when it runs unbundled (`npm run desktop`). Linux packages use a lowercase name
+# (tauri.linux.conf.json).
+[[bin]]
+name = "Downwrite"
+path = "src/main.rs"
+
+[lib]
+name = "downwrite_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["macos-private-api"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-updater = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tempfile = "3"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "block2", "objc2-uniform-type-identifiers", "NSWorkspace"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSBundle", "NSError", "NSString", "NSURL", "NSPathUtilities"] }
+objc2-uniform-type-identifiers = { version = "0.3", default-features = false, features = ["std", "UTType"] }
