@@ -18,7 +18,9 @@ npm run dev            # browser preview at http://127.0.0.1:1420
 
 The packaged macOS app is `src-tauri/target/release/bundle/macos/Downwrite.app`. To package on another platform, use the platform's supported bundles, for example `npm run desktop:build -- --bundles nsis` on Windows or `--bundles deb` on Linux. The frontend and file backend are cross-platform; this initial build has been verified on Apple Silicon macOS.
 
-A portable copy of this build is also available at `release/Downwrite-0.2.0-macos-arm64.zip`.
+## Download
+
+Signed and notarized builds for macOS (Apple Silicon and Intel) are on the [releases page](https://github.com/adr1c-x/downwrite/releases) and the [Downwrite website](https://adr1c-x.github.io/downwrite/). Installed copies check for updates at launch.
 
 ## Write
 
