@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { EditorContent, useEditor } from '@tiptap/react';
 import type { Editor } from '@tiptap/core';
 import { Bold, Italic, Strikethrough, Code2, Link2, Table2, ImageIcon, Minus, ChevronDown, Plus, Trash2, Columns3, Rows3, X, ArrowUp, ArrowDown, AlignLeft, AlignCenter, AlignRight } from '@downwrite-icons';
-import { editorExtensions, sourceOnlyReason, isMarkdownContentChange } from './extensions';
+import { editorExtensions, visualEditIssues, describeVisualIssues, isMarkdownContentChange } from './extensions';
 import SourceEditor from './SourceEditor';
 import type { SourceHandle } from './SourceEditor';
 import type { DocumentState, TabLayout } from './types';
@@ -20,7 +20,7 @@ export type BlockCommand = 'paragraph' | 'heading1' | 'heading2' | 'heading3' | 
 export type EditorCommand = BlockCommand | 'bold' | 'italic' | 'strike' | 'code' | 'link' | 'image';
 export interface EditorHandle { find: () => void; findNext: (direction: 1 | -1) => void; focus: () => void; command: (name: EditorCommand) => void }
 interface Props {
-  doc: DocumentState; dark: boolean; onChange: (content: string) => void; undo: () => void; redo: () => void; onMode: () => void;
+  doc: DocumentState; dark: boolean; onChange: (content: string) => void; undo: () => void; redo: () => void; onMode: () => void; onVisualAnyway: () => void;
   toolbarStart: ReactNode; toolbarEnd: (formatting: MenuEntry[]) => ReactNode; tabStrip: ReactNode; tabLayout: TabLayout; lineNumbers: boolean; recoveryNotice: ReactNode; statusBar: ReactNode;
 }
 type Slash = { from: number; to: number; query: string; x: number; y: number };
@@ -54,8 +54,8 @@ export default forwardRef<EditorHandle, Props>(function EditorPane(props, ref) {
   const slashRef = useRef({ slash, slashIndex }); slashRef.current = { slash, slashIndex };
   const dismissed = useRef<number | null>(null);
   const serialized = useRef<string | null>(null);
-  const reason = sourceOnlyReason(props.doc.content);
-  const editing = props.doc.mode === 'visual' && !reason;
+  const issues = props.doc.visualAnyway ? [] : visualEditIssues(props.doc.content);
+  const editing = props.doc.mode === 'visual' && !issues.length;
 
   const updateSlash = (editor: Editor) => {
     const { $from, from, empty } = editor.state.selection;
@@ -99,13 +99,14 @@ export default forwardRef<EditorHandle, Props>(function EditorPane(props, ref) {
   const editorRef = useRef(editor); editorRef.current = editor;
 
   useEffect(() => {
-    if (editor && editing && editor.getMarkdown() !== props.doc.content) {
+    // Also refresh the read-only view, so it shows edits made in Source.
+    if (editor && props.doc.mode === 'visual' && editor.getMarkdown() !== props.doc.content) {
       const position = editor.state.selection.from;
       editor.commands.setContent(props.doc.content, { contentType: 'markdown', emitUpdate: false });
       editor.commands.setTextSelection(Math.min(position, editor.state.doc.content.size));
     }
     if (editor) serialized.current = editor.getMarkdown();
-  }, [editor, props.doc.content, editing]);
+  }, [editor, props.doc.content, props.doc.mode]);
   useEffect(() => { editor?.setEditable(editing, false); }, [editor, editing]);
   useEffect(() => { setSlashIndex(0); }, [slash?.query]);
 
@@ -214,7 +215,7 @@ export default forwardRef<EditorHandle, Props>(function EditorPane(props, ref) {
       <div className="editing-area" id="editor-panel" role="tabpanel">
         {props.recoveryNotice}
         {find && props.doc.mode === 'visual' && <div className="find-bar"><Input autoFocus placeholder="Find…" aria-label="Find text" value={query} onChange={event => { setQuery(event.target.value); setMatchIndex(0); }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); goMatch(matchIndex + (event.shiftKey ? -1 : 1)); } if (event.key === 'Escape') setFind(false); }} /><span>{matches.length ? (matchIndex + 1) + ' of ' + matches.length : query ? 'No matches' : ''}</span><Tool label="Previous match" onClick={() => goMatch(matchIndex - 1)}><ArrowUp /></Tool><Tool label="Next match" onClick={() => goMatch(matchIndex + 1)}><ArrowDown /></Tool><Tool label="Close search" onClick={() => setFind(false)}><X /></Tool></div>}
-        {reason && props.doc.mode === 'visual' && <div className="syntax-notice">This file uses {reason}. Edit in Source to preserve it.<Button variant="ghost" onClick={props.onMode}>Open Source</Button></div>}
+        {issues.length > 0 && props.doc.mode === 'visual' && <div className="syntax-notice" role="status"><span>Read-only: editing here would change this file. {describeVisualIssues(issues)}.</span><Button variant="ghost" onClick={props.onVisualAnyway}>Edit Anyway…</Button><Button variant="ghost" onClick={props.onMode}>Open Source</Button></div>}
         {props.doc.mode === 'visual' ? <div className="document-scroll"><EditorContent editor={editor} />{editor && editing && <TableHoverOverlay editor={editor} />}</div> : <SourceEditor ref={source} content={props.doc.content} dark={props.dark} lineNumbers={props.lineNumbers} onChange={props.onChange} undo={props.undo} redo={props.redo} />}
       </div>
     {props.statusBar}

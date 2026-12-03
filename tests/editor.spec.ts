@@ -125,18 +125,39 @@ test('slash command inserts a structured table', async ({ page }) => {
   await expect(page.getByRole('textbox', { name: 'Markdown source' })).toContainText('|');
 });
 
-test('unrepresented Markdown is protected and stays exact in source', async ({ page }) => {
+test('Visual asks before editing Markdown it would change, and keeps the file exact until then', async ({ page }) => {
   const input = '---\ntitle: Preserve me\n---\n\n<!-- important -->\n\n# Protected\n';
+  const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('downwrite.session.v1') ?? 'null')?.documents.find((d: { name: string }) => d.name === 'advanced.md')?.content);
   const chooser = page.waitForEvent('filechooser'); await page.getByRole('button', { name: /Open file/ }).click();
   await (await chooser).setFiles({ name: 'advanced.md', mimeType: 'text/markdown', buffer: Buffer.from(input) });
-  await expect(page.getByRole('textbox', { name: 'Markdown source' })).toContainText('title: Preserve me');
-  await page.getByRole('button', { name: 'Visual', exact: true }).click();
-  await expect(page.getByText('This file uses YAML front matter. Edit in Source to preserve it.')).toBeVisible();
-  await expect(page.getByRole('textbox', { name: 'Visual document' })).toHaveAttribute('contenteditable', 'false');
+  const visual = page.getByRole('textbox', { name: 'Visual document' });
+  await expect(page.getByText('Read-only: editing here would change this file. YAML front matter on line 1 turns into a heading; HTML (comments) on line 5 is removed.')).toBeVisible();
+  await expect(visual).toHaveAttribute('contenteditable', 'false');
+  await page.getByRole('button', { name: 'Edit Anyway…' }).click();
+  await expect(page.getByRole('dialog', { name: 'Edit in Visual anyway?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(visual).toHaveAttribute('contenteditable', 'false');
   await page.getByRole('button', { name: 'Open Source' }).click();
-  await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem('downwrite.session.v1') ?? 'null')?.documents.find((d: { name: string }) => d.name === 'advanced.md')?.content)).toBe(input);
-  const session = await page.evaluate(() => JSON.parse(localStorage.getItem('downwrite.session.v1')!).documents.find((d: { name: string }) => d.name === 'advanced.md'));
-  expect(session.content).toBe(input);
+  await expect(page.getByRole('textbox', { name: 'Markdown source' })).toContainText('title: Preserve me');
+  await expect.poll(stored).toBe(input);
+  await page.getByRole('button', { name: 'Visual', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit Anyway…' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Edit Anyway' }).click();
+  await expect(visual).toHaveAttribute('contenteditable', 'true');
+  await expect(page.getByText(/Read-only: editing here/)).toHaveCount(0);
+  expect(await stored()).toBe(input);
+});
+
+test('made-up tags and escaped brackets stay editable and unchanged in Visual', async ({ page }) => {
+  const input = '**Generalizes** `project-planning/ado`\nText in \\[`devops-workflow.md`\\] ([devops-workflow.md](http://devops-workflow.md))\n<initiative>\n\nMore text';
+  const chooser = page.waitForEvent('filechooser'); await page.getByRole('button', { name: /Open file/ }).click();
+  await (await chooser).setFiles({ name: 'plain.md', mimeType: 'text/markdown', buffer: Buffer.from(input) });
+  const visual = page.getByRole('textbox', { name: 'Visual document' });
+  await expect(visual).toHaveAttribute('contenteditable', 'true');
+  await expect(page.locator('.syntax-notice')).toHaveCount(0);
+  await visual.getByText('More text').click(); await page.keyboard.press('End'); await page.keyboard.insertText('!');
+  await page.getByRole('button', { name: 'Source', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('downwrite.session.v1') ?? 'null')?.documents.find((d: { name: string }) => d.name === 'plain.md')?.content)).toBe(input + '!');
 });
 
 test('light and dark layouts have no horizontal document overflow or runtime errors', async ({ page }) => {

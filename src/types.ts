@@ -15,6 +15,8 @@ export interface DocumentState extends DiskDocument {
   id: string;
   savedContent: string;
   mode: EditMode;
+  /** The person chose to edit visually although the visual editor can't keep everything in this file. */
+  visualAnyway?: boolean;
 }
 
 export interface Session {

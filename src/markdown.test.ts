@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Editor } from '@tiptap/core';
 import type { JSONContent } from '@tiptap/core';
-import { editorExtensions, looksLikeMarkdown, sourceOnlyReason } from './extensions';
+import { describeVisualIssues, editorExtensions, looksLikeMarkdown, visualEditIssues } from './extensions';
 
 function editorFor(content: string) { return new Editor({ extensions: editorExtensions(), content, contentType: 'markdown' }); }
 
@@ -41,15 +41,30 @@ describe('the actual Tiptap Markdown schema', () => {
     expect(table.content![0].content![0].attrs!.colwidth).toEqual([160]);
     editor.destroy(); next.destroy();
   });
-  it('guards source-only syntax against lossy visual edits', () => {
-    expect(sourceOnlyReason('---\ntitle: Note\n---\n# Hello')).toBe('YAML front matter');
-    expect(sourceOnlyReason('A comment <!-- keep me -->')).toBe('embedded HTML');
-    expect(sourceOnlyReason('Note[^1]\n\n[^1]: Footnote')).toBe('footnotes');
-    expect(sourceOnlyReason('# Hello\n\n**World**')).toBeNull();
-    expect(sourceOnlyReason('```html\n<div>example</div>\n```')).toBeNull();
-    expect(sourceOnlyReason('An inline `<video>` example')).toBeNull();
-    expect(sourceOnlyReason('<https://example.com>')).toBeNull();
-    expect(sourceOnlyReason('<video src="movie.mp4"></video>')).toBe('embedded HTML');
+  it('lists only syntax the visual editor would change, with lines', () => {
+    const labels = (content: string) => visualEditIssues(content).map(issue => issue.label);
+    expect(labels('---\ntitle: Note\n---\n# Hello')).toEqual(['YAML front matter']);
+    expect(labels('A comment <!-- keep me -->')).toEqual(['HTML (comments)']);
+    expect(labels('Note[^1]\n\n[^1]: Footnote')).toEqual(['footnotes']);
+    expect(labels('<video src="movie.mp4"></video>')).toEqual(['HTML (<video>)']);
+    expect(labels('Inline \\( x^2 \\) math')).toEqual(['LaTeX math written as \\( … \\)']);
+    for (const kept of ['# Hello\n\n**World**', '```html\n<div>example</div>\n```', 'An inline `<video>` example', '<https://example.com>',
+      'Text in \\[`devops-workflow.md`\\]', '<initiative>', 'List<string> and a < b', '$$\nx^2\n$$', 'Escaped \\<div> tag'])
+      expect(labels(kept)).toEqual([]);
+    expect(describeVisualIssues(visualEditIssues('a\n<div>\nb[^1] c[^2]\n\n[^1]: x\n<kbd>K</kbd>\n<!-- y -->\n<br>'))).toBe(
+      'HTML (<div>, <kbd>, comments…) on lines 2, 6, 7 and 1 more is removed; footnotes on lines 3 and 5 stop working as footnotes');
+  });
+  it('saves text as written instead of as HTML entities', () => {
+    for (const markdown of ['**Generalizes** `project-planning/ado`\nText in \\[`devops-workflow.md`\\] ([devops-workflow.md](http://devops-workflow.md))\n<initiative>',
+      'Text <initiative> inline', 'List<string> type, a < b > c & d', 'Escaped \\<div> tag and \\&amp; entity'])
+      expect(editorFor(markdown).getMarkdown()).toBe(markdown);
+    expect(editorFor('Ends here\n\n\n\n').getMarkdown()).toBe('Ends here');
+  });
+  it('keeps escapes that stop text from becoming a heading, list, quote or rule', () => {
+    for (const markdown of ['\\# not a heading', '1986\\. A great year', '\\- not a list', '\\+ not a list', '\\> not a quote', 'Line one\n\\===', '#hashtag stays', '2 + 2 - 1'])
+      expect(editorFor(markdown).getMarkdown()).toBe(markdown);
+    const editor = editorFor('# Real heading\n\n- real list');
+    expect(editor.getMarkdown()).toBe('# Real heading\n\n- real list'); editor.destroy();
   });
 });
 

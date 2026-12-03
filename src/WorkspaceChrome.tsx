@@ -21,7 +21,7 @@ interface Props {
   onActivate: (id: string) => void; onClose: (id: string) => void; onNew: () => void; onOpen: () => void;
   recent: RecentFile[]; onOpenRecent: (path: string) => void; onClearRecent: () => void;
   onSave: () => void; onSaveAs: () => void; onChange: (content: string) => void; onUndo: () => void; onRedo: () => void;
-  onMode: (mode: EditMode) => void; onTabLayout: (layout: TabLayout) => void; onTheme: (theme: Theme) => void;
+  onMode: (mode: EditMode) => void; onVisualAnyway: () => void; onTabLayout: (layout: TabLayout) => void; onTheme: (theme: Theme) => void;
   onShortcuts: () => void; onCheckUpdates: () => void; onDismissRecovery: () => void;
 }
 
@@ -120,6 +120,6 @@ export default function WorkspaceChrome(props: Props) {
   </footer>;
 
   return <main className="main" data-tab-layout={tabLayout}>
-    <EditorPane key={active.id} ref={props.editorHandle} doc={active} dark={props.dark} onChange={props.onChange} undo={props.onUndo} redo={props.onRedo} onMode={() => props.onMode('source')} toolbarStart={toolbarStart} toolbarEnd={toolbarEnd} tabStrip={tabStrip} tabLayout={tabLayout} lineNumbers={props.lineNumbers} statusBar={statusBar} recoveryNotice={props.recovered > 0 ? <div className="recovery-banner"><span>{props.recovered} unsaved {props.recovered === 1 ? 'document' : 'documents'} recovered.</span><Button variant="ghost" size="icon-sm" aria-label="Dismiss recovery notice" onClick={props.onDismissRecovery}><X size={14} /></Button></div> : null} />
+    <EditorPane key={active.id} ref={props.editorHandle} doc={active} dark={props.dark} onChange={props.onChange} undo={props.onUndo} redo={props.onRedo} onMode={() => props.onMode('source')} onVisualAnyway={props.onVisualAnyway} toolbarStart={toolbarStart} toolbarEnd={toolbarEnd} tabStrip={tabStrip} tabLayout={tabLayout} lineNumbers={props.lineNumbers} statusBar={statusBar} recoveryNotice={props.recovered > 0 ? <div className="recovery-banner"><span>{props.recovered} unsaved {props.recovered === 1 ? 'document' : 'documents'} recovered.</span><Button variant="ghost" size="icon-sm" aria-label="Dismiss recovery notice" onClick={props.onDismissRecovery}><X size={14} /></Button></div> : null} />
   </main>;
 }

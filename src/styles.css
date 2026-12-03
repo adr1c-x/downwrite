@@ -75,7 +75,8 @@ kbd { font-family: inherit; color: var(--text-muted); white-space: nowrap; }
 .find-bar { display: flex; padding: 7px 12px; align-items: center; gap: 6px; border-bottom: 1px solid var(--border); font-size: 12px; background: var(--surface); }
 .find-bar > span { color: var(--text-muted); min-width: 65px; text-align: right; }
 .syntax-notice, .recovery-banner { display: flex; align-items: center; gap: 8px; background: var(--brand-bg); padding: 8px 14px; color: var(--text); font-size: 12px; }
-.syntax-notice button { text-decoration: underline; margin-left: auto; padding: 2px 5px; }
+.syntax-notice > span { margin-right: auto; }
+.syntax-notice button { text-decoration: underline; padding: 2px 5px; flex-shrink: 0; }
 .recovery-banner button { display: flex; margin-left: auto; }
 .toast { position: fixed; z-index: 50; left: 50%; transform: translateX(-50%); bottom: 40px; padding: 9px 12px; background: var(--text); color: var(--paper); box-shadow: var(--shadow); border-radius: 5px; font-size: 12px; display: flex; gap: 10px; align-items: center; max-width: min(680px, 85vw); }
 .toast.error { background: #9a3737; color: #fff; }
