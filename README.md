@@ -32,6 +32,7 @@ Most Markdown editors give you a "live" preview you can look at but not touch, o
 - **Tables you edit like tables.** Click a cell and type, Tab to the next one, add and remove rows and columns from hover menus, and drag borders to resize. It's still a plain GitHub-flavored Markdown table when you save.
 - **Source mode on the same page.** ⌘1 and ⌘2 flip between Visual and the Markdown source without moving your place. Source dims the syntax so the words come first, and has find and replace.
 - **Tabs on top or in a sidebar.** Classic tabs for a few files, a compact list for a dozen.
+- **Focus mode and a hidden interface.** Focus mode keeps the line you're writing in the middle of the window and fades the text around it. Hide the interface to go full screen with nothing but the page. Set how many lines stay visible in Settings.
 - **Feels at home on each platform.** Native menus, file dialogs and window styling on macOS, Windows 11 styling with Mica on Windows, and GNOME-style metrics on Linux. Light, dark or system theme.
 - **No account, no cloud, no analytics.** Downwrite works on files on your computer and nothing else.
 
@@ -67,7 +68,10 @@ Shortcuts use ⌘ on macOS and Ctrl on Windows and Linux, where ⌥ is Alt. Pres
 | Quote, code block | ⇧⌘B, ⌥⌘C |
 | Table, image | ⌥⌘T, ⇧⌘I |
 | Find next / previous | ⌘G / ⇧⌘G |
+| Focus mode | ⇧⌘F |
+| Hide or show the interface | ⇧⌘H (or F11 on Windows and Linux), Esc to show it |
 | Sidebar tabs | ⌘\ |
+| Settings | ⌘, |
 | Next document | ⌃Tab |
 
 ## Build from source

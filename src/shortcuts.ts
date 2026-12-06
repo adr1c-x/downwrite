@@ -8,8 +8,9 @@ import type { Theme } from './types';
 
 export type AppAction =
   | 'new' | 'open' | 'save' | 'save-as' | 'close' | 'quit' | 'undo' | 'redo'
-  | 'find' | 'find-next' | 'find-previous' | 'shortcuts' | 'make-default' | 'check-updates'
+  | 'find' | 'find-next' | 'find-previous' | 'shortcuts' | 'settings' | 'check-updates'
   | 'mode:visual' | 'mode:source' | 'toggle-sidebar' | 'toggle-line-numbers' | 'next-document' | 'previous-document'
+  | 'toggle-focus' | 'toggle-interface'
   | `theme:${Theme}` | `format:${EditorCommand}`;
 
 const mac = typeof navigator !== 'undefined' && navigator.platform.toLowerCase().includes('mac');
@@ -19,9 +20,11 @@ export const shortcuts: Partial<Record<AppAction, string[]>> = {
   new: ['CmdOrCtrl+N'], open: ['CmdOrCtrl+O'], save: ['CmdOrCtrl+S'], 'save-as': ['CmdOrCtrl+Shift+S'], close: ['CmdOrCtrl+W'],
   undo: ['CmdOrCtrl+Z'], redo: ['CmdOrCtrl+Shift+Z', ...(mac ? [] : ['CmdOrCtrl+Y'])],
   find: ['CmdOrCtrl+F'], 'find-next': ['CmdOrCtrl+G', ...(mac ? [] : ['F3'])], 'find-previous': ['CmdOrCtrl+Shift+G', ...(mac ? [] : ['Shift+F3'])],
-  shortcuts: ['CmdOrCtrl+/'],
+  shortcuts: ['CmdOrCtrl+/'], settings: ['CmdOrCtrl+,'],
   'mode:visual': ['CmdOrCtrl+1'], 'mode:source': ['CmdOrCtrl+2'],
   'toggle-sidebar': ['CmdOrCtrl+\\'],
+  // Not Shift+T: browsers keep it for reopening a tab, so the web build would never see it.
+  'toggle-focus': ['CmdOrCtrl+Shift+F'], 'toggle-interface': ['CmdOrCtrl+Shift+H', ...(mac ? [] : ['F11'])],
   'next-document': mac ? ['CmdOrCtrl+Shift+]', 'Ctrl+Tab'] : ['Ctrl+Tab'],
   'previous-document': mac ? ['CmdOrCtrl+Shift+[', 'Ctrl+Shift+Tab'] : ['Ctrl+Shift+Tab'],
   'format:bold': ['CmdOrCtrl+B'], 'format:italic': ['CmdOrCtrl+I'], 'format:strike': ['CmdOrCtrl+Shift+X'],
@@ -36,7 +39,7 @@ export const shortcut = (action: AppAction) => shortcuts[action]?.[0];
 
 // Matching key events
 
-const codes: Record<string, string> = { '/': 'Slash', '\\': 'Backslash', '[': 'BracketLeft', ']': 'BracketRight', Tab: 'Tab', F3: 'F3' };
+const codes: Record<string, string> = { '/': 'Slash', '\\': 'Backslash', '[': 'BracketLeft', ']': 'BracketRight', ',': 'Comma', Tab: 'Tab', F3: 'F3', F11: 'F11' };
 /** Physical key codes keep matching when Shift or Option change the character typed. */
 const keyCode = (key: string) => codes[key] ?? (/^\d$/.test(key) ? `Digit${key}` : `Key${key.toUpperCase()}`);
 
@@ -74,7 +77,7 @@ export const reference: { title: string; items: [string, AppAction | string][] }
   { title: 'Text', items: [['Bold', 'format:bold'], ['Italic', 'format:italic'], ['Strikethrough', 'format:strike'], ['Inline code', 'format:code'], ['Link', 'format:link']] },
   { title: 'Blocks', items: [['Paragraph', 'format:paragraph'], ['Heading 1 / 2 / 3', 'format:heading1'], ['Bullet list', 'format:bulletList'], ['Numbered list', 'format:orderedList'], ['Task list', 'format:taskList'], ['Quote', 'format:quote'], ['Code block', 'format:codeBlock'], ['Table', 'format:table'], ['Image', 'format:image'], ['Block menu', '/ at the start of a line']] },
   { title: 'Tables', items: [['Next / previous cell', 'Tab / ⇧Tab'], ['Next cell, or new row at the end', 'Enter'], ['Line break in a cell', '⇧Enter']] },
-  { title: 'View', items: [['Toggle sidebar tabs', 'toggle-sidebar'], ['Keyboard shortcuts', 'shortcuts']] },
+  { title: 'View', items: [['Focus mode', 'toggle-focus'], ['Hide or show the interface', 'toggle-interface'], ['Show the interface', 'Esc'], ['Toggle sidebar tabs', 'toggle-sidebar'], ['Settings', 'settings'], ['Keyboard shortcuts', 'shortcuts']] },
 ];
 
 /** Keys to show for a reference row: an action's shortcut, or literal text. */

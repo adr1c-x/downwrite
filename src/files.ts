@@ -58,8 +58,20 @@ export const clearRecent = (): Promise<void> => invoke('clear_recent');
 export interface OpenedFiles { documents: DiskDocument[]; errors: string[] }
 export const takeLaunchFiles = (): Promise<OpenedFiles> => invoke('take_launch_files');
 
-/** Asks macOS to open Markdown files with Downwrite; the system confirms with the user. */
-export const makeDefaultMarkdownApp = (): Promise<'already' | 'changed' | 'declined'> => invoke('make_default_markdown_app');
+/** Asks macOS to open Markdown files with Downwrite; the system confirms with the user.
+    Windows doesn't let apps do this, so its Default apps settings page opens instead. */
+export const makeDefaultMarkdownApp = (): Promise<'already' | 'changed' | 'declined' | 'opened'> => invoke('make_default_markdown_app');
+
+/** Pages linked from Settings > About. The backend holds the URLs. */
+export type ProjectLink = 'website' | 'source' | 'releases' | 'license';
+const projectLinks: Record<ProjectLink, string> = {
+  website: 'https://adr1c-x.github.io/downwrite/', source: 'https://github.com/adr1c-x/downwrite',
+  releases: 'https://github.com/adr1c-x/downwrite/releases', license: 'https://github.com/adr1c-x/downwrite/blob/main/LICENSE',
+};
+export const openProjectLink = async (page: ProjectLink): Promise<void> => {
+  if (desktop) return invoke('open_project_link', { page });
+  window.open(projectLinks[page], '_blank', 'noopener');
+};
 
 /** The packaged macOS and Windows apps update themselves; Linux packages are updated by the system. */
 export const updatesSupported = () => desktop && !import.meta.env.DEV && ['mac', 'windows'].includes(document.documentElement.dataset.platform ?? '');

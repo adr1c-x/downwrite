@@ -1,14 +1,16 @@
 import { useEffect, useRef, useImperativeHandle, forwardRef } from 'react';
 import { EditorState, Compartment } from '@codemirror/state';
-import { EditorView, keymap, lineNumbers, drawSelection } from '@codemirror/view';
+import type { Extension } from '@codemirror/state';
+import { EditorView, ViewPlugin, keymap, lineNumbers, drawSelection } from '@codemirror/view';
 import { defaultKeymap, indentWithTab } from '@codemirror/commands';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { syntaxHighlighting, HighlightStyle, bracketMatching } from '@codemirror/language';
-import { search, searchKeymap, openSearchPanel, findNext, findPrevious } from '@codemirror/search';
+import { search, searchKeymap, openSearchPanel, findNext, findPrevious, searchPanelOpen } from '@codemirror/search';
 import { tags } from '@lezer/highlight';
+import { followCaret } from './focus';
 
 export interface SourceHandle { find: () => void; findNext: (direction: 1 | -1) => void; focus: () => void }
-interface Props { content: string; dark: boolean; lineNumbers: boolean; onChange: (content: string) => void; undo: () => void; redo: () => void }
+interface Props { content: string; dark: boolean; lineNumbers: boolean; focus: boolean; typewriter: boolean; onChange: (content: string) => void; undo: () => void; redo: () => void }
 
 /* A writer's view of the Markdown: the same centered page as the visual editor,
    set in monospace so tables line up, with the markup characters dimmed so
@@ -35,6 +37,46 @@ const theme = (dark: boolean) => EditorView.theme({
   '.cm-searchMatch-selected': { backgroundColor: 'var(--selection)' },
 }, { dark });
 
+/** Focus Mode (see focus.ts): marks the editing area while a selection or search
+    should lift the fade, and moves the fade with the caret when it isn't centered. */
+const focusFade = (typewriter: boolean) => ViewPlugin.define(view => {
+  let frame = 0;
+  const region = () => view.dom.closest<HTMLElement>('.editing-area');
+  const sync = () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      const area = region(); if (!area) return;
+      const { main } = view.state.selection;
+      area.toggleAttribute('data-focus-lifted', !main.empty || searchPanelOpen(view.state));
+      const caret = typewriter ? null : view.coordsAtPos(main.head);
+      if (caret) followCaret(area, view.scrollDOM, caret);
+    });
+  };
+  const scrolled = () => { if (!typewriter) sync(); };
+  view.scrollDOM.addEventListener('scroll', scrolled, { passive: true });
+  sync();
+  return {
+    update: sync,
+    destroy() {
+      cancelAnimationFrame(frame); view.scrollDOM.removeEventListener('scroll', scrolled);
+      const area = region(); area?.removeAttribute('data-focus-lifted'); area?.style.removeProperty('--focus-y');
+    },
+  };
+});
+
+/** Typewriter scrolling: every edit or caret move scrolls the caret's line to the middle.
+    Pointer selections wait for the button to come up, so a drag doesn't move under it. */
+const centerHead = (view: EditorView) => view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head, { y: 'center' }) });
+const typewriterScrolling: Extension = [
+  // Room above the first line and below the last, so either can reach the middle.
+  EditorView.theme({ '&.cm-editor .cm-content': { paddingTop: '50vh', paddingBottom: '50vh' } }),
+  EditorState.transactionExtender.of(tr => (tr.docChanged || tr.selection) && !tr.isUserEvent('select.pointer')
+    ? { effects: EditorView.scrollIntoView(tr.newSelection.main.head, { y: 'center' }) } : null),
+  EditorView.domEventHandlers({ mouseup: (_event, view) => { requestAnimationFrame(() => centerHead(view)); return false; } }),
+];
+
+const focusExtensions = (focus: boolean, typewriter: boolean): Extension => focus ? [focusFade(typewriter), typewriter ? typewriterScrolling : []] : [];
+
 const markdownStyle = HighlightStyle.define([
   // Markup characters: # * _ ` > - [ ] and link punctuation.
   { tag: tags.processingInstruction, color: 'var(--text-muted)' },
@@ -52,6 +94,7 @@ export default forwardRef<SourceHandle, Props>(function SourceEditor(props, ref)
   const callbacks = useRef(props); callbacks.current = props;
   const themeSlot = useRef(new Compartment());
   const gutterSlot = useRef(new Compartment());
+  const focusSlot = useRef(new Compartment());
   const updating = useRef(false);
 
   useImperativeHandle(ref, () => ({
@@ -67,6 +110,7 @@ export default forwardRef<SourceHandle, Props>(function SourceEditor(props, ref)
         gutterSlot.current.of(callbacks.current.lineNumbers ? lineNumbers() : []), drawSelection(), bracketMatching(), markdown({ base: markdownLanguage }),
         syntaxHighlighting(markdownStyle), search({ top: true }), EditorView.lineWrapping,
         themeSlot.current.of(theme(callbacks.current.dark)),
+        focusSlot.current.of(focusExtensions(callbacks.current.focus, callbacks.current.typewriter)),
         keymap.of([
           { key: 'Mod-z', run: () => { callbacks.current.undo(); return true; } },
           { key: 'Mod-Shift-z', run: () => { callbacks.current.redo(); return true; } },
@@ -91,6 +135,11 @@ export default forwardRef<SourceHandle, Props>(function SourceEditor(props, ref)
   }, [props.content]);
   useEffect(() => { view.current?.dispatch({ effects: themeSlot.current.reconfigure(theme(props.dark)) }); }, [props.dark]);
   useEffect(() => { view.current?.dispatch({ effects: gutterSlot.current.reconfigure(props.lineNumbers ? lineNumbers() : []) }); }, [props.lineNumbers]);
+  useEffect(() => {
+    const editor = view.current; if (!editor) return;
+    editor.dispatch({ effects: focusSlot.current.reconfigure(focusExtensions(props.focus, props.typewriter)) });
+    if (props.focus && props.typewriter) requestAnimationFrame(() => centerHead(editor));
+  }, [props.focus, props.typewriter]);
 
   return <div className="source-editor" ref={parent} />;
 });

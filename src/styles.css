@@ -154,3 +154,27 @@ kbd { font-family: inherit; color: var(--text-muted); white-space: nowrap; }
 @media (max-width: 1200px) { :root:has([data-tab-layout='vertical']) :is(.block-primary, .link-primary) { display: none; } :root:has([data-tab-layout='vertical']) .block-overflow { display: block; } :root:has([data-tab-layout='vertical']) .link-overflow { display: flex; } }
 @media (max-width: 1020px) { :root:has([data-tab-layout='vertical']) .redo-action { display: none; } :root:has([data-tab-layout='vertical']) .redo-overflow { display: flex; } }
 @media (max-width: 870px) { :root:has([data-tab-layout='vertical']) .history-actions { display: none; } :root:has([data-tab-layout='vertical']) .history-overflow { display: flex; } :root:has([data-tab-layout='vertical']) .toolbar-view-actions { gap: 4px; } }
+
+/* Hidden interface: only the page is left. The editors stay mounted, so nothing about the document changes. */
+:root[data-interface='hidden'] :is(.editor-toolbar, .tab-strip, .sidebar-tabs, .status-bar, .recovery-banner) { display: none; }
+:root[data-interface='hidden'] :is(.document-scroll, .cm-scroller) { scrollbar-width: none; }
+.interface-reveal { position: fixed; z-index: 30; top: 0; left: 0; right: 0; height: 52px; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 200ms ease; }
+.interface-reveal.visible { opacity: 1; pointer-events: auto; }
+.interface-reveal .window-controls { position: absolute; top: 0; right: 0; }
+.interface-reveal kbd { margin-left: 8px; font-size: 11px; }
+
+/* Focus Mode (focus.ts): a mask fades the page away from the current line. It changes
+   only what is painted, so faded lines can still be clicked. --focus-floor is the
+   opacity at the far ends; a selection or a search lifts it so nothing is hidden. */
+@property --focus-floor { syntax: '<number>'; inherits: false; initial-value: 0; }
+.editing-area[data-focus] :is(.document-scroll, .cm-scroller) {
+  --focus-floor: 0;
+  -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / var(--focus-floor)) calc(var(--focus-y, 50%) - var(--focus-above)), #000 calc(var(--focus-y, 50%) - var(--focus-half)), #000 calc(var(--focus-y, 50%) + var(--focus-half)), rgb(0 0 0 / var(--focus-floor)) calc(var(--focus-y, 50%) + var(--focus-below)));
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / var(--focus-floor)) calc(var(--focus-y, 50%) - var(--focus-above)), #000 calc(var(--focus-y, 50%) - var(--focus-half)), #000 calc(var(--focus-y, 50%) + var(--focus-half)), rgb(0 0 0 / var(--focus-floor)) calc(var(--focus-y, 50%) + var(--focus-below)));
+  transition: --focus-floor 160ms ease;
+  scrollbar-width: none;
+}
+.editing-area[data-focus]:is([data-focus-lifted], [data-focus-find]) :is(.document-scroll, .cm-scroller) { --focus-floor: 1; }
+/* Typewriter scrolling: room for the first and last lines to reach the middle. Spacers rather
+   than padding, which would stop the scroller shrinking below a window's height. CodeMirror's is in SourceEditor.tsx. */
+.editing-area[data-typewriter] .document-scroll::before, .editing-area[data-typewriter] .document-scroll::after { content: ''; display: block; height: calc(50vh - 40px); }

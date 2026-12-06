@@ -1,3 +1,5 @@
+import type { Settings } from './settings';
+
 export type EditMode = 'visual' | 'source';
 export type Theme = 'system' | 'light' | 'dark';
 export type TabLayout = 'horizontal' | 'vertical';
@@ -26,6 +28,8 @@ export interface Session {
   tabLayout: TabLayout;
   /** Line numbers in Markdown source; off unless chosen. */
   lineNumbers?: boolean;
+  /** Preferences from the Settings dialog; missing in sessions from older versions. */
+  settings?: Settings;
 }
 
 export interface FileFailure { kind: string; message: string }

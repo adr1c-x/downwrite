@@ -15,6 +15,8 @@ import { Button } from './components/ui/button';
 import { Input } from './components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './components/ui/dialog';
 import { TableHoverOverlay } from './components/editorcn/TableHoverOverlay';
+import { centerCaret, fadeStyle, followCaret, SOURCE_LINE, VISUAL_FADE_LINE } from './focus';
+import type { Settings } from './settings';
 
 export type BlockCommand = 'paragraph' | 'heading1' | 'heading2' | 'heading3' | 'bulletList' | 'orderedList' | 'taskList' | 'quote' | 'codeBlock' | 'table' | 'divider';
 export type EditorCommand = BlockCommand | 'bold' | 'italic' | 'strike' | 'code' | 'link' | 'image';
@@ -22,6 +24,8 @@ export interface EditorHandle { find: () => void; findNext: (direction: 1 | -1) 
 interface Props {
   doc: DocumentState; dark: boolean; onChange: (content: string) => void; undo: () => void; redo: () => void; onMode: () => void; onVisualAnyway: () => void;
   toolbarStart: ReactNode; toolbarEnd: (formatting: MenuEntry[]) => ReactNode; tabStrip: ReactNode; tabLayout: TabLayout; lineNumbers: boolean; recoveryNotice: ReactNode; statusBar: ReactNode;
+  /** Focus Mode: typewriter scrolling and the fade around the current line. */
+  focus: boolean; settings: Settings;
 }
 type Slash = { from: number; to: number; query: string; x: number; y: number };
 
@@ -76,7 +80,8 @@ export default forwardRef<EditorHandle, Props>(function EditorPane(props, ref) {
         if (current.slash) {
           const filtered = blocks.filter(b => b.name.toLowerCase().includes(current.slash!.query.toLowerCase()));
           if (['ArrowDown', 'ArrowUp'].includes(event.key)) { event.preventDefault(); setSlashIndex(index => (index + (event.key === 'ArrowDown' ? 1 : -1) + filtered.length) % Math.max(filtered.length, 1)); return true; }
-          if (event.key === 'Escape') { dismissed.current = view.state.selection.from; setSlash(null); return true; }
+          // Stopped here so it doesn't also bring back a hidden interface (App).
+          if (event.key === 'Escape') { event.stopPropagation(); dismissed.current = view.state.selection.from; setSlash(null); return true; }
           if (event.key === 'Enter' && filtered.length) {
             event.preventDefault(); const e = editorRef.current;
             if (e) { e.chain().focus().deleteRange({ from: current.slash.from, to: current.slash.to }).run(); filtered[current.slashIndex % filtered.length].action(e); }
@@ -97,6 +102,45 @@ export default forwardRef<EditorHandle, Props>(function EditorPane(props, ref) {
     onSelectionUpdate: ({ editor: e }) => { setTick(t => t + 1); updateSlash(e); },
   });
   const editorRef = useRef(editor); editorRef.current = editor;
+  const area = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const typewriter = props.settings.typewriter;
+
+  useEffect(() => {
+    // Focus Mode in the visual editor. Source mode does the same inside CodeMirror.
+    const region = area.current, scroll = scroller.current;
+    if (!editor || !props.focus || props.doc.mode !== 'visual' || !region || !scroll) return;
+    let frame = 0, pointer = false, glide = false;
+    const sync = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const { selection } = editor.state;
+        // A selection shows in full, so nothing selected is hidden by the fade.
+        region.toggleAttribute('data-focus-lifted', !selection.empty);
+        // Wait for the button to come up, so a drag selection doesn't move under the pointer.
+        if (pointer) return;
+        let caret: { top: number; bottom: number };
+        try { caret = editor.view.coordsAtPos(selection.head); } catch { return; }
+        if (typewriter) centerCaret(scroll, caret, glide); else followCaret(region, scroll, caret);
+        glide = false;
+      });
+    };
+    const down = (event: PointerEvent) => { if (event.button === 0) pointer = true; };
+    const up = () => { if (pointer) { pointer = false; glide = true; sync(); } };
+    const scrolled = () => { if (!typewriter) sync(); };
+    editor.on('selectionUpdate', sync); editor.on('update', sync);
+    scroll.addEventListener('pointerdown', down); window.addEventListener('pointerup', up);
+    scroll.addEventListener('scroll', scrolled, { passive: true });
+    // Window resizes, including the full-screen animation, move the middle.
+    const resize = new ResizeObserver(sync); resize.observe(scroll);
+    sync();
+    return () => {
+      cancelAnimationFrame(frame); resize.disconnect();
+      editor.off('selectionUpdate', sync); editor.off('update', sync);
+      scroll.removeEventListener('pointerdown', down); window.removeEventListener('pointerup', up); scroll.removeEventListener('scroll', scrolled);
+      region.removeAttribute('data-focus-lifted'); region.style.removeProperty('--focus-y');
+    };
+  }, [editor, props.focus, props.doc.mode, typewriter]);
 
   useEffect(() => {
     // Also refresh the read-only view, so it shows edits made in Source.
@@ -212,11 +256,11 @@ export default forwardRef<EditorHandle, Props>(function EditorPane(props, ref) {
       <div className="toolbar-spacer" data-tauri-drag-region />{props.toolbarEnd(overflow)}
     </div>
     {props.tabLayout === 'horizontal' && props.tabStrip}
-      <div className="editing-area" id="editor-panel" role="tabpanel">
+      <div ref={area} className="editing-area" id="editor-panel" role="tabpanel" data-focus={props.focus || undefined} data-typewriter={(props.focus && typewriter) || undefined} data-focus-find={(find && props.doc.mode === 'visual') || undefined} style={props.focus ? fadeStyle(props.settings, props.doc.mode === 'visual' ? VISUAL_FADE_LINE : SOURCE_LINE) : undefined}>
         {props.recoveryNotice}
-        {find && props.doc.mode === 'visual' && <div className="find-bar"><Input autoFocus placeholder="Find…" aria-label="Find text" value={query} onChange={event => { setQuery(event.target.value); setMatchIndex(0); }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); goMatch(matchIndex + (event.shiftKey ? -1 : 1)); } if (event.key === 'Escape') setFind(false); }} /><span>{matches.length ? (matchIndex + 1) + ' of ' + matches.length : query ? 'No matches' : ''}</span><Tool label="Previous match" onClick={() => goMatch(matchIndex - 1)}><ArrowUp /></Tool><Tool label="Next match" onClick={() => goMatch(matchIndex + 1)}><ArrowDown /></Tool><Tool label="Close search" onClick={() => setFind(false)}><X /></Tool></div>}
+        {find && props.doc.mode === 'visual' && <div className="find-bar"><Input autoFocus placeholder="Find…" aria-label="Find text" value={query} onChange={event => { setQuery(event.target.value); setMatchIndex(0); }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); goMatch(matchIndex + (event.shiftKey ? -1 : 1)); } if (event.key === 'Escape') { event.preventDefault(); setFind(false); } }} /><span>{matches.length ? (matchIndex + 1) + ' of ' + matches.length : query ? 'No matches' : ''}</span><Tool label="Previous match" onClick={() => goMatch(matchIndex - 1)}><ArrowUp /></Tool><Tool label="Next match" onClick={() => goMatch(matchIndex + 1)}><ArrowDown /></Tool><Tool label="Close search" onClick={() => setFind(false)}><X /></Tool></div>}
         {issues.length > 0 && props.doc.mode === 'visual' && <div className="syntax-notice" role="status"><span><strong>Read-only:</strong> Using the visual editor will remove unsupported content. {summarizeVisualIssues(issues)}</span><Button variant="ghost" onClick={props.onVisualAnyway}>Edit Anyway</Button><Button variant="ghost" onClick={props.onMode}>Edit in Source</Button></div>}
-        {props.doc.mode === 'visual' ? <div className="document-scroll"><EditorContent editor={editor} />{editor && editing && <TableHoverOverlay editor={editor} />}</div> : <SourceEditor ref={source} content={props.doc.content} dark={props.dark} lineNumbers={props.lineNumbers} onChange={props.onChange} undo={props.undo} redo={props.redo} />}
+        {props.doc.mode === 'visual' ? <div ref={scroller} className="document-scroll"><EditorContent editor={editor} />{editor && editing && <TableHoverOverlay editor={editor} />}</div> : <SourceEditor ref={source} content={props.doc.content} dark={props.dark} lineNumbers={props.lineNumbers} focus={props.focus} typewriter={typewriter} onChange={props.onChange} undo={props.undo} redo={props.redo} />}
       </div>
     {props.statusBar}
     </div>

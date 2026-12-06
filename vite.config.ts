@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { readFileSync } from 'node:fs';
 
 export default defineConfig(({ command }) => {
   // Tauri sets the target platform for its frontend build; local previews use
@@ -9,9 +10,10 @@ export default defineConfig(({ command }) => {
   const target = process.env.TAURI_ENV_PLATFORM;
   const host = command === 'serve' ? process.platform : undefined;
   const platform = ({ darwin: 'mac', windows: 'windows', win32: 'windows', linux: 'linux' } as Record<string, string>)[target ?? host ?? ''] ?? 'web';
+  const version = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version as string;
   const icons = ({ mac: 'macos.tsx', windows: 'fluent.tsx' } as Record<string, string>)[platform] ?? 'lucide.ts';
   return {
-    define: { __DOWNWRITE_PLATFORM__: JSON.stringify(platform) },
+    define: { __DOWNWRITE_PLATFORM__: JSON.stringify(platform), __DOWNWRITE_VERSION__: JSON.stringify(version) },
     plugins: [react(), tailwindcss()],
     resolve: { alias: {
       '@downwrite-icons': new URL(`./src/icons/${icons}`, import.meta.url).pathname,

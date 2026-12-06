@@ -1,7 +1,8 @@
-//! Making Downwrite the default app for Markdown files (macOS).
+//! Making Downwrite the default app for Markdown files.
 //!
 //! macOS asks the user to confirm the change in its own dialog, so the app
-//! can't take over the file type silently.
+//! can't take over the file type silently. Windows doesn't let apps change
+//! defaults at all, so there the Default apps page of Settings opens instead.
 
 use crate::files::FileError;
 
@@ -10,13 +11,19 @@ use crate::files::FileError;
 const MARKDOWN_TYPE: &str = "net.daringfireball.markdown";
 
 /// Returns "already" if Downwrite is the default, "changed" once the user
-/// confirms, or "declined" if they cancel the system's prompt.
+/// confirms, or "declined" if they cancel the system's prompt. On Windows it
+/// returns "opened" once the system's Default apps page is showing.
 #[tauri::command]
 pub async fn make_default_markdown_app() -> Result<String, FileError> {
     tauri::async_runtime::spawn_blocking(make_default).await.map_err(|e| FileError::new("runtime", e))?
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "windows")]
+fn make_default() -> Result<String, FileError> {
+    crate::links::open("ms-settings:defaultapps").map(|_| "opened".into())
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 fn make_default() -> Result<String, FileError> {
     Err(FileError::new("default-app", "Choose the default app for Markdown files in your system settings."))
 }

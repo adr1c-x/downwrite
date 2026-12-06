@@ -250,3 +250,49 @@ html { font-family: var(--ui-font); }
 /* Narrow windows keep the Visual / Source labels and drop their icons. */
 @media (max-width: 760px) { .mode-switch svg { display: none; } }
 @media (max-width: 980px) { :root:has([data-tab-layout='vertical']) .mode-switch svg { display: none; } }
+
+/* Settings: a sidebar of sections and grouped rows, after macOS System Settings, Windows 11
+   Settings and libadwaita's preferences. The rows take each platform's tokens. */
+.settings-dialog { font-size: var(--ui-size); --settings-group: color-mix(in srgb, var(--text) 3.5%, var(--paper)); }
+.settings-layout { display: flex; height: 100%; min-height: 0; }
+.settings-nav { width: 196px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; padding: 18px 10px; background: color-mix(in srgb, var(--text) 5%, var(--paper)); border-right: 1px solid var(--hairline); }
+.settings-title { padding: 0 10px; font-size: 15px; font-weight: 600; line-height: 1.3; }
+.settings-tabs { display: flex; flex-direction: column; gap: 2px; }
+.settings-tab { position: relative; display: flex; align-items: center; gap: 9px; height: var(--sidebar-row); padding: 0 10px; border-radius: var(--item-radius); color: var(--text); text-align: left; outline: none; }
+.settings-tab svg { color: var(--text-secondary); }
+.settings-tab:hover { background: var(--hover-fill); }
+.settings-tab[data-active] { background: var(--sidebar-selected); }
+.settings-tab:focus-visible { box-shadow: 0 0 0 2px var(--ring); }
+:root[data-platform='windows'] .settings-tab[data-active]::before { content: ''; position: absolute; left: 0; top: 50%; width: 3px; height: 16px; margin-top: -8px; border-radius: 2px; background: var(--primary); }
+.settings-panel { flex: 1; min-width: 0; overflow-y: auto; padding: 18px 28px 28px; outline: none; }
+.settings-panel > h2 { margin: 0 40px 4px 0; font-size: 20px; font-weight: 600; line-height: 1.3; }
+.settings-section { margin-top: 20px; }
+.settings-section h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 6px; font-size: var(--ui-size); font-weight: 600; }
+.settings-section h3 kbd { font-size: 12px; font-weight: 400; }
+.settings-section-description { margin: -2px 0 8px; font-size: 12px; color: var(--text-muted); line-height: 1.45; }
+.settings-group { background: var(--settings-group); border: 1px solid var(--hairline); border-radius: var(--menu-radius); }
+.settings-row { display: flex; align-items: center; gap: 18px; min-height: 44px; padding: 9px 14px; }
+.settings-row + .settings-row { border-top: 1px solid var(--hairline); }
+.settings-label { flex: 1; min-width: 0; }
+.settings-label > :first-child { color: var(--text); }
+.settings-label p { margin: 2px 0 0; font-size: 12px; line-height: 1.45; color: var(--text-muted); }
+.settings-control { flex-shrink: 0; display: flex; align-items: center; }
+.settings-segmented { display: flex; padding: 2px; border-radius: calc(var(--control-radius) + 2px); background: var(--segment-bg); }
+.settings-segmented button { min-width: 64px; height: calc(var(--control-h) - 6px); padding: 0 12px; border-radius: var(--control-radius); color: var(--text-secondary); outline: none; }
+.settings-segmented button[aria-checked='true'] { background: var(--segment-selected); box-shadow: var(--segment-shadow); color: var(--text); }
+.settings-segmented button:focus-visible { box-shadow: 0 0 0 2px var(--ring); }
+.settings-select { height: calc(var(--control-h) - 2px); min-width: 110px; padding: 0 8px; border: 1px solid var(--border); border-radius: var(--control-radius); background: var(--paper); color: var(--text); font: inherit; }
+.settings-select:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.settings-about { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 0 6px; text-align: center; }
+.settings-about img { margin-bottom: 8px; }
+.settings-about h2 { margin: 0; font-size: 20px; font-weight: 600; }
+.settings-about p { margin: 0 0 10px; color: var(--text-muted); }
+.settings-links { display: flex; justify-content: center; gap: 4px; margin-top: 18px; }
+.settings-links button { color: var(--primary); }
+.settings-legal { margin: 10px 0 0; text-align: center; font-size: 12px; color: var(--text-muted); }
+.settings-legal button { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+/* Windows 11 Settings sets each row on its own card. */
+:root[data-platform='windows'] .settings-group { display: flex; flex-direction: column; gap: 4px; background: none; border: 0; }
+:root[data-platform='windows'] .settings-row { min-height: 56px; padding: 10px 16px; background: var(--settings-group); border: 1px solid var(--hairline); border-radius: var(--control-radius); }
+:root[data-platform='windows'] .settings-row + .settings-row { border-top: 1px solid var(--hairline); }
+@media (max-width: 620px) { .settings-nav { width: 150px; } .settings-panel { padding-inline: 18px; } }

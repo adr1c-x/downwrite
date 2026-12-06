@@ -6,5 +6,6 @@ export {
   Circle, Keyboard, Code2, PenLine, Download, Bold, Italic, Strikethrough,
   Link2, Table2, ImageIcon, Minus, ChevronDown, ChevronRight, Plus, Trash2,
   Columns3, Rows3, ArrowUp, ArrowDown, ArrowLeft, ArrowRight,
-  AlignLeft, AlignCenter, AlignRight, RefreshCw,
+  AlignLeft, AlignCenter, AlignRight, RefreshCw, Settings, Info, Maximize, ExternalLink,
+  ScanText as Focus,
 } from 'lucide-react';

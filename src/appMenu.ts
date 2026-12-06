@@ -16,6 +16,7 @@ export interface AppMenuState {
   /** The visual editor is showing and can edit the document. */
   canFormat: boolean;
   mode: EditMode; tabLayout: TabLayout; theme: Theme; lineNumbers: boolean;
+  focus: boolean; interfaceHidden: boolean;
   recent: RecentFile[];
 }
 
@@ -37,7 +38,7 @@ function model(state: AppMenuState, run: (action: AppAction) => void, recent: Re
     { type: 'submenu', label: 'Downwrite', items: [
       { type: 'native', item: 'About' },
       ...updatesSupported() ? [action('Check for Updates…', 'check-updates')] : [], separator,
-      action('Make Downwrite the Default Markdown App…', 'make-default'), separator,
+      action('Settings…', 'settings'), separator,
       { type: 'native', item: 'Services' }, separator,
       { type: 'native', item: 'Hide' }, { type: 'native', item: 'HideOthers' }, { type: 'native', item: 'ShowAll' }, separator,
       item('Quit Downwrite', () => run('quit'), { shortcut: 'CmdOrCtrl+Q' }),
@@ -82,6 +83,8 @@ function model(state: AppMenuState, run: (action: AppAction) => void, recent: Re
         action('System', 'theme:system', { checked: state.theme === 'system' }),
       ] },
       separator,
+      action('Focus Mode', 'toggle-focus', { checked: state.focus }),
+      action(state.interfaceHidden ? 'Show Interface' : 'Hide Interface', 'toggle-interface'),
       { type: 'native', item: 'Fullscreen' },
     ] },
     { type: 'submenu', label: 'Window', role: 'window', items: [

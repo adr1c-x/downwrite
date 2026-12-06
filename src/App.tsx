@@ -2,10 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { FileText, X, Check, Circle } from '@downwrite-icons';
 import WorkspaceChrome from './WorkspaceChrome';
+import InterfaceReveal from './InterfaceReveal';
+import SettingsDialog from './SettingsDialog';
+import { defaultSettings, normalizeSettings } from './settings';
+import type { Settings } from './settings';
 import type { EditorCommand, EditorHandle } from './EditorPane';
 import { DocumentHistory } from './history';
 import { listen } from '@tauri-apps/api/event';
-import { checkForUpdate, clearRecent, desktop, failureMessage, installUpdate, loadSession, makeDefaultMarkdownApp, openFiles, updatesSupported, openRecent, persistSession, recentFiles, reloadFile, saveFile, takeLaunchFiles } from './files';
+import { checkForUpdate, clearRecent, desktop, failureMessage, installUpdate, loadSession, openFiles, updatesSupported, openRecent, persistSession, recentFiles, reloadFile, saveFile, takeLaunchFiles } from './files';
 import type { OpenedFiles, RecentFile } from './files';
 import { isDirty, makeDocument } from './types';
 import type { DiskDocument, DocumentState, EditMode, FileFailure, Session, Theme, TabLayout } from './types';
@@ -43,6 +47,15 @@ export default function App() {
   const [help, setHelp] = useState(false);
   const [recovered, setRecovered] = useState(0);
   const [recent, setRecent] = useState<RecentFile[]>([]);
+  const [settings, setSettings] = useState<Settings>(defaultSettings);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [focus, setFocus] = useState(false);
+  const [interfaceHidden, setInterfaceHidden] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const settingsRef = useRef(settings); settingsRef.current = settings;
+  const interfaceRef = useRef(interfaceHidden); interfaceRef.current = interfaceHidden;
+  /** Hiding the interface took the window full screen, so showing it again leaves full screen. */
+  const enteredFullscreen = useRef(false);
   const documentsRef = useRef(documents);
   const activeRef = useRef(activeId);
   const histories = useRef(new Map<string, DocumentHistory>());
@@ -52,11 +65,11 @@ export default function App() {
   const approvedClose = useRef(false);
   const closePending = useRef(false);
   const actions = useRef<(action: AppAction) => void>(() => {});
-  const currentSession = useRef<Session>({ documents, activeId, theme, tabLayout, lineNumbers });
+  const currentSession = useRef<Session>({ documents, activeId, theme, tabLayout, lineNumbers, settings });
   const dark = theme === 'dark' || (theme === 'system' && systemDark);
   const active = documents.find(doc => doc.id === activeId) ?? documents[0];
   documentsRef.current = documents; activeRef.current = active?.id ?? '';
-  currentSession.current = { documents, activeId: active?.id ?? '', theme, tabLayout, lineNumbers };
+  currentSession.current = { documents, activeId: active?.id ?? '', theme, tabLayout, lineNumbers, settings };
 
   const notify = (text: string, error = false) => setToast({ text, error });
   const updateDocuments = (update: (docs: DocumentState[]) => DocumentState[]) => {
@@ -97,7 +110,7 @@ export default function App() {
       const docs = restoreDocuments(session?.documents);
       setDocuments(docs); documentsRef.current = docs;
       setActiveId(session?.activeId && docs.some(doc => doc.id === session.activeId) ? session.activeId : docs[0].id);
-      if (session) { setTheme(['system', 'light', 'dark'].includes(session.theme) ? session.theme : 'system'); setTabLayout(session.tabLayout === 'vertical' ? 'vertical' : 'horizontal'); setLineNumbers(session.lineNumbers === true); setRecovered(docs.filter(isDirty).length); }
+      if (session) { setTheme(['system', 'light', 'dark'].includes(session.theme) ? session.theme : 'system'); setTabLayout(session.tabLayout === 'vertical' ? 'vertical' : 'horizontal'); setLineNumbers(session.lineNumbers === true); setSettings(normalizeSettings(session.settings)); setRecovered(docs.filter(isDirty).length); }
       docs.forEach(doc => histories.current.set(doc.id, new DocumentHistory(doc.content)));
       setLoaded(true);
     }).catch(error => {
@@ -119,9 +132,16 @@ export default function App() {
 
   useEffect(() => {
     // macOS hides the traffic lights in full screen, so the toolbar drops their inset.
-    if (!desktop || document.documentElement.dataset.platform !== 'mac') return;
+    if (!desktop) return;
     const window = getCurrentWindow();
-    const sync = () => window.isFullscreen().then(full => { document.documentElement.toggleAttribute('data-fullscreen', full); }).catch(() => {});
+    let was = false;
+    const sync = () => window.isFullscreen().then(full => {
+      document.documentElement.toggleAttribute('data-fullscreen', full);
+      setFullscreen(full);
+      // Leaving full screen another way (the green button, the system) brings the interface back with it.
+      if (was && !full && interfaceRef.current && enteredFullscreen.current) { enteredFullscreen.current = false; setInterfaceHidden(false); }
+      was = full;
+    }).catch(() => {});
     sync();
     const unlisten = window.onResized(sync);
     return () => { void unlisten.then(stop => stop()); };
@@ -138,7 +158,12 @@ export default function App() {
       queueRecovery(currentSession.current).then(() => setDraftStatus('safe')).catch(error => { setDraftStatus('error'); notify(`Recovery draft could not be stored: ${failureMessage(error)}`, true); });
     }, 300);
     return () => clearTimeout(timeout);
-  }, [documents, activeId, theme, tabLayout, lineNumbers, loaded]);
+  }, [documents, activeId, theme, tabLayout, lineNumbers, settings, loaded]);
+
+  useEffect(() => {
+    if (interfaceHidden) document.documentElement.dataset.interface = 'hidden';
+    else delete document.documentElement.dataset.interface;
+  }, [interfaceHidden]);
 
   useEffect(() => {
     if (!toast) return;
@@ -224,7 +249,7 @@ export default function App() {
     if (!desktop || !loaded) return;
     takeLaunchFiles().then(opened => openedFromSystemRef.current(opened)).catch(error => notify(failureMessage(error), true));
     // Look for a new version once per launch, after the session is back; it only speaks up if there is one.
-    void checkUpdatesRef.current(true);
+    if (settingsRef.current.checkUpdatesOnLaunch) void checkUpdatesRef.current(true);
     const stop = listen<OpenedFiles>('open-files', event => openedFromSystemRef.current(event.payload));
     return () => { void stop.then(unlisten => unlisten()); };
   }, [loaded]);
@@ -298,8 +323,22 @@ export default function App() {
     updateDocuments(docs => docs.map(d => d.id === id ? { ...d, visualAnyway: true } : d));
   };
 
+  const showInterface = async (show: boolean) => {
+    if (show === !interfaceRef.current) return;
+    setInterfaceHidden(!show); interfaceRef.current = !show;
+    if (!show) notify('Press Esc to show the interface');
+    if (!desktop) return;
+    const window = getCurrentWindow();
+    try {
+      if (!show && settingsRef.current.hideFullScreen && !await window.isFullscreen()) { enteredFullscreen.current = true; await window.setFullscreen(true); }
+      if (show && enteredFullscreen.current) { enteredFullscreen.current = false; await window.setFullscreen(false); }
+    } catch (error) { notify(failureMessage(error), true); }
+  };
+
   actions.current = action => {
-    if (dialog || help) return;
+    // Quit still works over Settings and the shortcut reference, as ⌘Q does in Mac apps;
+    // a pending confirmation (dialog) blocks everything.
+    if (dialog || ((help || settingsOpen) && action !== 'quit')) return;
     if (action === 'new') newDocument();
     if (action === 'open') void open();
     if (action === 'save') void save();
@@ -312,12 +351,9 @@ export default function App() {
     if (action === 'find-next' || action === 'find-previous') editorHandle.current?.findNext(action === 'find-next' ? 1 : -1);
     if (action === 'shortcuts') setHelp(true);
     if (action === 'check-updates') void checkUpdates(false);
-    if (action === 'make-default' && desktop) {
-      makeDefaultMarkdownApp().then(result => {
-        if (result === 'already') notify('Downwrite is already the default app for Markdown files');
-        if (result === 'changed') notify('Markdown files now open in Downwrite');
-      }).catch(error => notify(failureMessage(error), true));
-    }
+    if (action === 'settings') setSettingsOpen(true);
+    if (action === 'toggle-focus') setFocus(on => !on);
+    if (action === 'toggle-interface') void showInterface(interfaceRef.current);
     if (action === 'mode:visual' || action === 'mode:source') switchMode(action.slice(5) as EditMode);
     if (action === 'next-document' || action === 'previous-document') {
       const docs = documentsRef.current, index = docs.findIndex(doc => doc.id === activeRef.current);
@@ -340,11 +376,20 @@ export default function App() {
       event.stopPropagation();
       actions.current(action);
     };
+    // Esc shows the interface again, unless something on the page used it first
+    // (a search bar, CodeMirror) or a dialog or menu is open. ProseMirror marks every
+    // Esc as handled, so the visual editor's slash menu stops its own from bubbling instead.
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !interfaceRef.current) return;
+      if (event.defaultPrevented && !(event.target instanceof Element && event.target.closest('.ProseMirror'))) return;
+      if (document.querySelector('[role="dialog"], [role="menu"]')) return;
+      void showInterfaceRef.current(true);
+    };
     const beforeUnload = (event: BeforeUnloadEvent) => {
       if (!desktop && documentsRef.current.some(isDirty)) { event.preventDefault(); event.returnValue = ''; }
     };
-    window.addEventListener('keydown', handleKey, true); window.addEventListener('beforeunload', beforeUnload);
-    return () => { window.removeEventListener('keydown', handleKey, true); window.removeEventListener('beforeunload', beforeUnload); };
+    window.addEventListener('keydown', handleKey, true); window.addEventListener('keydown', escape); window.addEventListener('beforeunload', beforeUnload);
+    return () => { window.removeEventListener('keydown', handleKey, true); window.removeEventListener('keydown', escape); window.removeEventListener('beforeunload', beforeUnload); };
   }, [dialog]);
 
   useEffect(() => {
@@ -374,11 +419,12 @@ export default function App() {
     return () => { disposed = true; cleanups.forEach(cleanup => cleanup()); };
   }, []);
 
+  const showInterfaceRef = useRef(showInterface); showInterfaceRef.current = showInterface;
   const menuHistory = active ? history(active) : null;
   useAppMenu({
     canUndo: !!menuHistory?.canUndo, canRedo: !!menuHistory?.canRedo, saving,
     canFormat: !!active && active.mode === 'visual' && (!!active.visualAnyway || !visualEditIssues(active.content).length),
-    mode: active?.mode ?? 'visual', tabLayout, theme, lineNumbers, recent,
+    mode: active?.mode ?? 'visual', tabLayout, theme, lineNumbers, focus, interfaceHidden, recent,
   }, action => actions.current(action), { open: path => { void openRecentFile(path); }, clear: clearRecentFiles });
 
   if (!loaded || !active) return <div className="startup"><p>Loading…</p></div>;
@@ -386,9 +432,11 @@ export default function App() {
   const activeHistory = history(active);
 
   return <div className="app-shell">
-    <WorkspaceChrome documents={documents} active={active} tabLayout={tabLayout} theme={theme} lineNumbers={lineNumbers} onLineNumbers={() => setLineNumbers(shown => !shown)} dark={dark} saving={saving} canUndo={activeHistory.canUndo} canRedo={activeHistory.canRedo} draftStatus={draftStatus} recovered={recovered} editorHandle={editorHandle} onActivate={activate} onClose={id => { void closeDocument(id); }} onNew={newDocument} onOpen={() => { void open(); }} recent={recent} onOpenRecent={path => { void openRecentFile(path); }} onClearRecent={clearRecentFiles} onSave={() => { void save(); }} onSaveAs={() => { void save(active.id, true); }} onChange={changeContent} onUndo={undo} onRedo={redo} onMode={switchMode} onVisualAnyway={editVisualAnyway} onTabLayout={setTabLayout} onTheme={setTheme} onShortcuts={() => setHelp(true)} onCheckUpdates={() => { void checkUpdates(false); }} onDismissRecovery={() => setRecovered(0)} />
+    <WorkspaceChrome documents={documents} active={active} tabLayout={tabLayout} theme={theme} lineNumbers={lineNumbers} onLineNumbers={() => setLineNumbers(shown => !shown)} dark={dark} saving={saving} canUndo={activeHistory.canUndo} canRedo={activeHistory.canRedo} draftStatus={draftStatus} recovered={recovered} editorHandle={editorHandle} onActivate={activate} onClose={id => { void closeDocument(id); }} onNew={newDocument} onOpen={() => { void open(); }} recent={recent} onOpenRecent={path => { void openRecentFile(path); }} onClearRecent={clearRecentFiles} onSave={() => { void save(); }} onSaveAs={() => { void save(active.id, true); }} onChange={changeContent} onUndo={undo} onRedo={redo} onMode={switchMode} onVisualAnyway={editVisualAnyway} onTabLayout={setTabLayout} onTheme={setTheme} onShortcuts={() => setHelp(true)} onCheckUpdates={() => { void checkUpdates(false); }} onDismissRecovery={() => setRecovered(0)} focus={focus} settings={settings} onFocus={() => setFocus(on => !on)} onHideInterface={() => { void showInterface(false); }} onSettings={() => setSettingsOpen(true)} />
+    {interfaceHidden && <InterfaceReveal fullscreen={fullscreen} onShow={() => { void showInterface(true); }} />}
     {toast && <div className={`toast ${toast.error ? 'error' : ''}`} role="status">{toast.error ? <Circle size={15} /> : <Check size={15} />}<span>{toast.text}</span><button aria-label="Dismiss notification" onClick={() => setToast(null)}><X size={14} /></button></div>}
     {dialog && <SaveDialog dialog={dialog} finish={finishDialog} />}
+    <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} settings={settings} onSettings={change => setSettings(current => ({ ...current, ...change }))} theme={theme} onTheme={setTheme} tabLayout={tabLayout} onTabLayout={setTabLayout} lineNumbers={lineNumbers} onLineNumbers={setLineNumbers} onCheckUpdates={() => { void checkUpdates(false); }} notify={notify} />
     <Dialog open={help} onOpenChange={setHelp}>
       <DialogContent>
         <DialogHeader><DialogTitle>Keyboard shortcuts</DialogTitle><DialogDescription>Use these shortcuts while editing in Downwrite.</DialogDescription></DialogHeader>

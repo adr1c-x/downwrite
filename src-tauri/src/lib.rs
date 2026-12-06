@@ -1,5 +1,6 @@
 mod default_app;
 mod files;
+mod links;
 mod menu;
 mod recent;
 mod updates;
@@ -183,7 +184,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updates::PendingUpdate::default())
         .setup(|app| { recent::load(app.handle()); Ok(()) })
-        .invoke_handler(tauri::generate_handler![open_documents, save_document, reload_document, load_session, save_session, take_launch_files, default_app::make_default_markdown_app, updates::check_for_update, updates::install_update, recent::recent_files, recent::open_recent, recent::clear_recent, menu::set_app_menu, menu::popup_menu])
+        .invoke_handler(tauri::generate_handler![open_documents, save_document, reload_document, load_session, save_session, take_launch_files, default_app::make_default_markdown_app, links::open_project_link, updates::check_for_update, updates::install_update, recent::recent_files, recent::open_recent, recent::clear_recent, menu::set_app_menu, menu::popup_menu])
         .on_menu_event(|app, event| { let _ = app.emit("menu-action", event.id().as_ref()); })
         .build(context)
         .expect("Downwrite could not start")

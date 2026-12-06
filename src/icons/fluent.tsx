@@ -24,6 +24,8 @@ import {
   ArrowDown16Regular, ArrowDown20Regular, ArrowLeft16Regular, ArrowLeft20Regular,
   ArrowRight16Regular, ArrowRight20Regular, TextAlignLeft16Regular, TextAlignLeft20Regular,
   TextAlignCenter16Regular, TextAlignCenter20Regular, TextAlignRight16Regular, TextAlignRight20Regular,
+  Settings16Regular, Settings20Regular, Info16Regular, Info20Regular, ScanText16Regular, ScanText20Regular,
+  FullScreenMaximize16Regular, FullScreenMaximize20Regular, Open16Regular, Open20Regular,
 } from '@fluentui/react-icons';
 
 type Drawings = Partial<Record<12 | 16 | 20, FluentIcon>>;
@@ -110,3 +112,8 @@ export const ArrowRight = glyph(ArrowRight16Regular, ArrowRight20Regular);
 export const AlignLeft = glyph(TextAlignLeft16Regular, TextAlignLeft20Regular);
 export const AlignCenter = glyph(TextAlignCenter16Regular, TextAlignCenter20Regular);
 export const AlignRight = glyph(TextAlignRight16Regular, TextAlignRight20Regular);
+export const Settings = glyph(Settings16Regular, Settings20Regular);
+export const Info = glyph(Info16Regular, Info20Regular);
+export const Focus = glyph(ScanText16Regular, ScanText20Regular);
+export const Maximize = glyph(FullScreenMaximize16Regular, FullScreenMaximize20Regular);
+export const ExternalLink = glyph(Open16Regular, Open20Regular);

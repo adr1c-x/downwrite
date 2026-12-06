@@ -12,6 +12,7 @@ import {
   sfChevronDown, sfChevronRight, sfPlus, sfTrash, sfRectangleSplit3x1,
   sfArrowUp, sfArrowDown, sfArrowLeft, sfArrowRight,
   sfTextAlignleft, sfTextAligncenter, sfTextAlignright, sfListNumber,
+  sfGearshape, sfInfoCircle, sfDocumentViewfinder, sfArrowUpLeftAndArrowDownRight, sfArrowUpRightSquare,
 } from '@bradleyhodges/sfsymbols';
 
 function symbol(icon: IconDefinition, vertical = false) {
@@ -78,3 +79,8 @@ export const AlignLeft = symbol(sfTextAlignleft);
 export const AlignCenter = symbol(sfTextAligncenter);
 export const AlignRight = symbol(sfTextAlignright);
 export const ListOrdered = symbol(sfListNumber);
+export const Settings = symbol(sfGearshape);
+export const Info = symbol(sfInfoCircle);
+export const Focus = symbol(sfDocumentViewfinder);
+export const Maximize = symbol(sfArrowUpLeftAndArrowDownRight);
+export const ExternalLink = symbol(sfArrowUpRightSquare);

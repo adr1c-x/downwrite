@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
-import { PanelLeft, PanelTop, ListOrdered, FilePlus2, FolderOpen, FileText, X, Undo2, Redo2, Search, Sun, Moon, Monitor, Save, MoreHorizontal, Check, Circle, Keyboard, Code2, PenLine, Download, RefreshCw } from '@downwrite-icons';
+import { PanelLeft, PanelTop, ListOrdered, FilePlus2, FolderOpen, FileText, X, Undo2, Redo2, Search, Sun, Moon, Monitor, Save, MoreHorizontal, Check, Circle, Keyboard, Code2, PenLine, Download, RefreshCw, Settings as SettingsIcon, Focus, Maximize } from '@downwrite-icons';
 import EditorPane from './EditorPane';
 import WindowControls, { customTitleBar } from './WindowControls';
 import type { EditorHandle } from './EditorPane';
@@ -13,6 +13,7 @@ import { desktop, updatesSupported } from './files';
 import type { RecentFile } from './files';
 import { shortcut, shortcutLabel } from './shortcuts';
 import type { MenuEntry } from './menus';
+import type { Settings } from './settings';
 
 interface Props {
   documents: DocumentState[]; active: DocumentState; tabLayout: TabLayout; theme: Theme; lineNumbers: boolean; onLineNumbers: () => void; dark: boolean;
@@ -23,6 +24,7 @@ interface Props {
   onSave: () => void; onSaveAs: () => void; onChange: (content: string) => void; onUndo: () => void; onRedo: () => void;
   onMode: (mode: EditMode) => void; onVisualAnyway: () => void; onTabLayout: (layout: TabLayout) => void; onTheme: (theme: Theme) => void;
   onShortcuts: () => void; onCheckUpdates: () => void; onDismissRecovery: () => void;
+  focus: boolean; settings: Settings; onFocus: () => void; onHideInterface: () => void; onSettings: () => void;
 }
 
 
@@ -99,11 +101,15 @@ export default function WorkspaceChrome(props: Props) {
         item('Sidebar tabs', () => props.onTabLayout('vertical'), { icon: PanelLeft, ariaLabel: 'Use sidebar tabs', checked: tabLayout === 'vertical', shortcut: shortcut('toggle-sidebar') }),
         item('Line numbers in source', props.onLineNumbers, { icon: ListOrdered, checked: props.lineNumbers }),
         separator,
+        item('Focus mode', props.onFocus, { icon: Focus, checked: props.focus, shortcut: shortcut('toggle-focus') }),
+        item('Hide interface', props.onHideInterface, { icon: Maximize, shortcut: shortcut('toggle-interface') }),
+        separator,
         item('Light theme', () => props.onTheme('light'), { icon: Sun, checked: props.theme === 'light' }),
         item('Dark theme', () => props.onTheme('dark'), { icon: Moon, checked: props.theme === 'dark' }),
         item('System theme', () => props.onTheme('system'), { icon: Monitor, checked: props.theme === 'system' }),
       ] },
       separator,
+      item('Settings…', props.onSettings, { icon: SettingsIcon, shortcut: shortcut('settings') }),
       item('Keyboard shortcuts', props.onShortcuts, { icon: Keyboard, shortcut: shortcut('shortcuts') }),
       ...updatesSupported() ? [item('Check for updates…', props.onCheckUpdates, { icon: RefreshCw })] : [],
     ]} />}
@@ -120,6 +126,6 @@ export default function WorkspaceChrome(props: Props) {
   </footer>;
 
   return <main className="main" data-tab-layout={tabLayout}>
-    <EditorPane key={active.id} ref={props.editorHandle} doc={active} dark={props.dark} onChange={props.onChange} undo={props.onUndo} redo={props.onRedo} onMode={() => props.onMode('source')} onVisualAnyway={props.onVisualAnyway} toolbarStart={toolbarStart} toolbarEnd={toolbarEnd} tabStrip={tabStrip} tabLayout={tabLayout} lineNumbers={props.lineNumbers} statusBar={statusBar} recoveryNotice={props.recovered > 0 ? <div className="recovery-banner"><span>{props.recovered} unsaved {props.recovered === 1 ? 'document' : 'documents'} recovered.</span><Button variant="ghost" size="icon-sm" aria-label="Dismiss recovery notice" onClick={props.onDismissRecovery}><X size={14} /></Button></div> : null} />
+    <EditorPane key={active.id} ref={props.editorHandle} doc={active} dark={props.dark} onChange={props.onChange} undo={props.onUndo} redo={props.onRedo} onMode={() => props.onMode('source')} onVisualAnyway={props.onVisualAnyway} toolbarStart={toolbarStart} toolbarEnd={toolbarEnd} tabStrip={tabStrip} tabLayout={tabLayout} lineNumbers={props.lineNumbers} focus={props.focus} settings={props.settings} statusBar={statusBar} recoveryNotice={props.recovered > 0 ? <div className="recovery-banner"><span>{props.recovered} unsaved {props.recovered === 1 ? 'document' : 'documents'} recovered.</span><Button variant="ghost" size="icon-sm" aria-label="Dismiss recovery notice" onClick={props.onDismissRecovery}><X size={14} /></Button></div> : null} />
   </main>;
 }
