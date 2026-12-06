@@ -59,9 +59,9 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: Downwrite ${{ github.ref_name }}
           releaseBody: |
-            - Files with HTML, footnotes, front matter or math no longer lock you out of the visual editor. A banner says what it would remove, and Edit Anyway lets you go ahead.
-            - Text such as <tags>, "a < b" and "&" is saved as you wrote it instead of as HTML entities, and escapes like \# and 1986\. are kept.
-            - A new orange app icon.
+            - Focus Mode (⇧⌘F) keeps the line you're writing in the middle of the window and fades the text around it. Choose how many lines stay visible in Settings.
+            - Hide Interface (⇧⌘H) goes full screen with nothing but the page. Press Esc to bring everything back.
+            - A new Settings window (⌘,) for appearance, Focus Mode, updates, and making Downwrite your default Markdown app.
           releaseDraft: true
           args: ${{ matrix.args }} --config src-tauri/tauri.release.conf.json
 
