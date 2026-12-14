@@ -240,7 +240,8 @@ test('authoring shortcuts format blocks, switch modes and documents, and open th
   await expect(page.getByRole('textbox', { name: 'Markdown source' })).toContainText('- Item');
   await page.keyboard.press('ControlOrMeta+Digit1');
   await expect(editor).toBeVisible();
-  await page.keyboard.press('ControlOrMeta+Shift+BracketLeft');
+  // ⇧⌘[ is the Mac's; elsewhere only Ctrl+Shift+Tab switches documents.
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Shift+BracketLeft' : 'Control+Shift+Tab');
   await expect(page.getByRole('tab', { name: 'Notes.md' })).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('ControlOrMeta+Backslash');
   await expect(page.getByRole('complementary', { name: 'Sidebar tabs' })).toBeVisible();
