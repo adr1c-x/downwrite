@@ -4,6 +4,7 @@ mod links;
 mod menu;
 mod recent;
 mod updates;
+mod watch;
 use files::{DiskDocument, FileError};
 use serde::{Deserialize, Serialize};
 use std::{collections::HashSet, fs, path::{Path, PathBuf}, sync::Mutex};
@@ -11,7 +12,7 @@ use tauri::{Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
 
 #[derive(Default)]
-struct FileAccess(Mutex<HashSet<PathBuf>>);
+pub(crate) struct FileAccess(Mutex<HashSet<PathBuf>>);
 
 /// Files opened from outside the app (Explorer, the jump list, Finder, the Dock)
 /// before the window has restored its session. Once the window takes them,
@@ -116,7 +117,9 @@ async fn save_document(app: tauri::AppHandle, path: Option<String>, name: String
             // Serialize writes from overlapping keyboard/menu saves.
             let state = app.state::<FileAccess>();
             let _guard = state.0.lock().unwrap();
-            files::write_document(&path, &content, expected.as_deref(), force, &line_ending, bom)?
+            let saved = files::write_document(&path, &content, expected.as_deref(), force, &line_ending, bom)?;
+            watch::remember(&app, &path, &saved.version);
+            saved
         };
         recent::add(&app, &path);
         Ok(Some(saved))
@@ -178,13 +181,14 @@ pub fn run() {
             open_from_system(app, launch_paths(&args, Path::new(&cwd)));
         }))
         .manage(FileAccess::default())
+        .manage(watch::Watcher::default())
         .manage(recent::Recent::default())
         .manage(LaunchFiles(Mutex::new((launch_paths(&std::env::args().collect::<Vec<_>>(), &std::env::current_dir().unwrap_or_default()), false))))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updates::PendingUpdate::default())
         .setup(|app| { recent::load(app.handle()); Ok(()) })
-        .invoke_handler(tauri::generate_handler![open_documents, save_document, reload_document, load_session, save_session, take_launch_files, default_app::make_default_markdown_app, links::open_project_link, updates::check_for_update, updates::install_update, recent::recent_files, recent::open_recent, recent::clear_recent, menu::set_app_menu, menu::popup_menu])
+        .invoke_handler(tauri::generate_handler![open_documents, save_document, reload_document, load_session, save_session, take_launch_files, default_app::make_default_markdown_app, links::open_project_link, updates::check_for_update, updates::install_update, recent::recent_files, recent::open_recent, recent::clear_recent, menu::set_app_menu, menu::popup_menu, watch::watch_documents, watch::check_documents])
         .on_menu_event(|app, event| { let _ = app.emit("menu-action", event.id().as_ref()); })
         .build(context)
         .expect("Downwrite could not start")

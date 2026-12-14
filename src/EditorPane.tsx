@@ -23,7 +23,7 @@ export type EditorCommand = BlockCommand | 'bold' | 'italic' | 'strike' | 'code'
 export interface EditorHandle { find: () => void; findNext: (direction: 1 | -1) => void; focus: () => void; command: (name: EditorCommand) => void }
 interface Props {
   doc: DocumentState; dark: boolean; onChange: (content: string) => void; undo: () => void; redo: () => void; onMode: () => void; onVisualAnyway: () => void;
-  toolbarStart: ReactNode; toolbarEnd: (formatting: MenuEntry[]) => ReactNode; tabStrip: ReactNode; tabLayout: TabLayout; lineNumbers: boolean; recoveryNotice: ReactNode; statusBar: ReactNode;
+  toolbarStart: ReactNode; toolbarEnd: (formatting: MenuEntry[]) => ReactNode; tabStrip: ReactNode; tabLayout: TabLayout; lineNumbers: boolean; recoveryNotice: ReactNode; diskNotice: ReactNode; statusBar: ReactNode;
   /** Focus Mode: typewriter scrolling and the fade around the current line. */
   focus: boolean; settings: Settings;
 }
@@ -258,6 +258,7 @@ export default forwardRef<EditorHandle, Props>(function EditorPane(props, ref) {
     {props.tabLayout === 'horizontal' && props.tabStrip}
       <div ref={area} className="editing-area" id="editor-panel" role="tabpanel" data-focus={props.focus || undefined} data-typewriter={(props.focus && typewriter) || undefined} data-focus-find={(find && props.doc.mode === 'visual') || undefined} style={props.focus ? fadeStyle(props.settings, props.doc.mode === 'visual' ? VISUAL_FADE_LINE : SOURCE_LINE) : undefined}>
         {props.recoveryNotice}
+        {props.diskNotice}
         {find && props.doc.mode === 'visual' && <div className="find-bar"><Input autoFocus placeholder="Find…" aria-label="Find text" value={query} onChange={event => { setQuery(event.target.value); setMatchIndex(0); }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); goMatch(matchIndex + (event.shiftKey ? -1 : 1)); } if (event.key === 'Escape') { event.preventDefault(); setFind(false); } }} /><span>{matches.length ? (matchIndex + 1) + ' of ' + matches.length : query ? 'No matches' : ''}</span><Tool label="Previous match" onClick={() => goMatch(matchIndex - 1)}><ArrowUp /></Tool><Tool label="Next match" onClick={() => goMatch(matchIndex + 1)}><ArrowDown /></Tool><Tool label="Close search" onClick={() => setFind(false)}><X /></Tool></div>}
         {issues.length > 0 && props.doc.mode === 'visual' && <div className="syntax-notice" role="status"><span><strong>Read-only:</strong> Using the visual editor will remove unsupported content. {summarizeVisualIssues(issues)}</span><Button variant="ghost" onClick={props.onVisualAnyway}>Edit Anyway</Button><Button variant="ghost" onClick={props.onMode}>Edit in Source</Button></div>}
         {props.doc.mode === 'visual' ? <div ref={scroller} className="document-scroll"><EditorContent editor={editor} />{editor && editing && <TableHoverOverlay editor={editor} />}</div> : <SourceEditor ref={source} content={props.doc.content} dark={props.dark} lineNumbers={props.lineNumbers} focus={props.focus} typewriter={typewriter} onChange={props.onChange} undo={props.undo} redo={props.redo} />}

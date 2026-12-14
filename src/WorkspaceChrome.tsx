@@ -24,6 +24,7 @@ interface Props {
   onSave: () => void; onSaveAs: () => void; onChange: (content: string) => void; onUndo: () => void; onRedo: () => void;
   onMode: (mode: EditMode) => void; onVisualAnyway: () => void; onTabLayout: (layout: TabLayout) => void; onTheme: (theme: Theme) => void;
   onShortcuts: () => void; onCheckUpdates: () => void; onDismissRecovery: () => void;
+  onExternal: (choice: 'keep' | 'disk' | 'compare' | 'save' | 'save-as') => void;
   focus: boolean; settings: Settings; onFocus: () => void; onHideInterface: () => void; onSettings: () => void;
 }
 
@@ -54,7 +55,7 @@ export default function WorkspaceChrome(props: Props) {
     }}>
       {documents.map(doc => <div key={doc.id} className={`document-tab ${doc.id === active.id ? 'active' : ''}`}>
         <Button variant="ghost" className="tab-label" role="tab" tabIndex={doc.id === active.id ? 0 : -1} aria-selected={doc.id === active.id} aria-controls="editor-panel" title={doc.path ?? doc.name} onClick={() => props.onActivate(doc.id)}>
-          <FileText size={14} /><span>{doc.name}</span>{isDirty(doc) && <span className="dirty-dot" aria-label="Unsaved changes" />}
+          <FileText size={14} /><span>{doc.name}</span>{doc.external ? <span className="dirty-dot external" aria-label="Changed outside Downwrite" title="Changed outside Downwrite" /> : isDirty(doc) && <span className="dirty-dot" aria-label="Unsaved changes" />}
         </Button>
         <Button variant="ghost" size="icon-sm" className="tab-close" aria-label={`Close ${doc.name}`} title="Close document" onClick={() => props.onClose(doc.id)}><X size={13} /></Button>
       </div>)}
@@ -117,6 +118,18 @@ export default function WorkspaceChrome(props: Props) {
     {customTitleBar() && tabLayout === 'vertical' && <WindowControls />}
   </div>;
 
+  const external = active.external;
+  const diskNotice = external ? <div className="syntax-notice disk-notice" role="alert">
+    {external.version === null
+      ? <><span><strong>File removed:</strong> {active.name} was deleted or moved outside Downwrite. Your text is still here.</span>
+        <Button variant="ghost" onClick={() => props.onExternal('save')}>Save Again</Button><Button variant="ghost" onClick={() => props.onExternal('save-as')}>Save As…</Button></>
+      : external.error
+      ? <><span><strong>Changed in another app:</strong> the new version of {active.name} can't be opened here. {external.error}</span>
+        <Button variant="ghost" onClick={() => props.onExternal('keep')}>Keep My Version</Button><Button variant="ghost" onClick={() => props.onExternal('save-as')}>Save As…</Button></>
+      : <><span><strong>Changed in another app:</strong> {active.name} was changed outside Downwrite while you were editing it.</span>
+        <Button variant="ghost" onClick={() => props.onExternal('keep')}>Keep My Version</Button><Button variant="ghost" onClick={() => props.onExternal('disk')}>Use Disk Version</Button><Button variant="ghost" onClick={() => props.onExternal('compare')}>Compare</Button></>}
+  </div> : null;
+
   const words = active.content.trim().split(/\s+/).filter(Boolean).length;
   const status = props.draftStatus === 'error' ? 'Recovery failed' : props.draftStatus === 'pending' ? 'Saving recovery…' : isDirty(active) ? 'Unsaved changes' : active.path ? 'Saved' : 'Not saved';
 
@@ -126,6 +139,6 @@ export default function WorkspaceChrome(props: Props) {
   </footer>;
 
   return <main className="main" data-tab-layout={tabLayout}>
-    <EditorPane key={active.id} ref={props.editorHandle} doc={active} dark={props.dark} onChange={props.onChange} undo={props.onUndo} redo={props.onRedo} onMode={() => props.onMode('source')} onVisualAnyway={props.onVisualAnyway} toolbarStart={toolbarStart} toolbarEnd={toolbarEnd} tabStrip={tabStrip} tabLayout={tabLayout} lineNumbers={props.lineNumbers} focus={props.focus} settings={props.settings} statusBar={statusBar} recoveryNotice={props.recovered > 0 ? <div className="recovery-banner"><span>{props.recovered} unsaved {props.recovered === 1 ? 'document' : 'documents'} recovered.</span><Button variant="ghost" size="icon-sm" aria-label="Dismiss recovery notice" onClick={props.onDismissRecovery}><X size={14} /></Button></div> : null} />
+    <EditorPane key={active.id} ref={props.editorHandle} doc={active} dark={props.dark} onChange={props.onChange} undo={props.onUndo} redo={props.onRedo} onMode={() => props.onMode('source')} onVisualAnyway={props.onVisualAnyway} toolbarStart={toolbarStart} toolbarEnd={toolbarEnd} tabStrip={tabStrip} tabLayout={tabLayout} lineNumbers={props.lineNumbers} focus={props.focus} settings={props.settings} statusBar={statusBar} diskNotice={diskNotice} recoveryNotice={props.recovered > 0 ? <div className="recovery-banner"><span>{props.recovered} unsaved {props.recovered === 1 ? 'document' : 'documents'} recovered.</span><Button variant="ghost" size="icon-sm" aria-label="Dismiss recovery notice" onClick={props.onDismissRecovery}><X size={14} /></Button></div> : null} />
   </main>;
 }

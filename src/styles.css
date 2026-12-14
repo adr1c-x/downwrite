@@ -19,6 +19,8 @@ kbd { font-family: inherit; color: var(--text-muted); white-space: nowrap; }
 .tab-label:hover:not(:disabled) { background: none; }
 .document-tab:hover .tab-close, .tab-close:focus-visible { opacity: 1; }
 .dirty-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-secondary); flex-shrink: 0; }
+/* The file changed or went away outside Downwrite; the tab's banner says what to do. */
+.dirty-dot.external { background: #d08a22; }
 .editing-area { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; }
 .tab-strip.vertical { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; padding: 0 6px 8px; }
 .tab-list-heading { font-size: 12px; color: var(--text-secondary); padding: 15px 9px 11px; }

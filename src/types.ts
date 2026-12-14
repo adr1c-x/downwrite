@@ -19,6 +19,8 @@ export interface DocumentState extends DiskDocument {
   mode: EditMode;
   /** The person chose to edit visually although the visual editor can't keep everything in this file. */
   visualAnyway?: boolean;
+  /** Another app changed (version) or removed (null) the file while this tab had edits; the banner asks what to do. */
+  external?: { version: string | null; error?: string };
 }
 
 export interface Session {
@@ -33,7 +35,8 @@ export interface Session {
 }
 
 export interface FileFailure { kind: string; message: string }
-export const isDirty = (doc: DocumentState) => doc.content !== doc.savedContent;
+/** A tab whose file was removed counts as unsaved, so closing it still asks. */
+export const isDirty = (doc: DocumentState) => doc.content !== doc.savedContent || doc.external?.version === null;
 export const makeDocument = (data: Partial<DiskDocument> = {}): DocumentState => ({
   id: crypto.randomUUID(), name: 'Untitled.md', path: null,
   content: '', savedContent: '', version: null, mode: 'visual', lineEnding: 'lf', bom: false,

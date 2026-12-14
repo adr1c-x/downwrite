@@ -62,6 +62,7 @@ jobs:
             - Focus Mode (⇧⌘F) keeps the line you're writing in the middle of the window and fades the text around it. Choose how many lines stay visible in Settings.
             - Hide Interface (⇧⌘H) goes full screen with nothing but the page. Press Esc to bring everything back.
             - A new Settings window (⌘,) for appearance, Focus Mode, updates, and making Downwrite your default Markdown app.
+            - Downwrite notices when another app changes or removes an open file. Tabs without unsaved edits reload on their own; tabs with edits ask whether to keep yours or use the disk version.
           releaseDraft: true
           args: ${{ matrix.args }} --config src-tauri/tauri.release.conf.json
 

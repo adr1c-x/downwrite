@@ -9,8 +9,9 @@ import type { Settings } from './settings';
 import type { EditorCommand, EditorHandle } from './EditorPane';
 import { DocumentHistory } from './history';
 import { listen } from '@tauri-apps/api/event';
-import { checkForUpdate, clearRecent, desktop, failureMessage, installUpdate, loadSession, openFiles, updatesSupported, openRecent, persistSession, recentFiles, reloadFile, saveFile, takeLaunchFiles } from './files';
-import type { OpenedFiles, RecentFile } from './files';
+import { checkDocuments, checkForUpdate, clearRecent, desktop, watchDocuments, watchedDocuments, failureMessage, installUpdate, loadSession, openFiles, updatesSupported, openRecent, persistSession, recentFiles, reloadFile, saveFile, takeLaunchFiles } from './files';
+import type { DiskChange, OpenedFiles, RecentFile } from './files';
+import { resolveDiskChange } from './diskChanges';
 import { isDirty, makeDocument } from './types';
 import type { DiskDocument, DocumentState, EditMode, FileFailure, Session, Theme, TabLayout } from './types';
 import { restoreDocuments } from './session';
@@ -254,6 +255,25 @@ export default function App() {
     return () => { void stop.then(unlisten => unlisten()); };
   }, [loaded]);
 
+  // Other apps' changes to open files: the backend's watcher reports them as they happen,
+  // and a check when the window comes forward (and after a restored session) catches what
+  // a watcher can miss, such as network folders or edits made while Downwrite was closed.
+  const watched = desktop ? JSON.stringify(watchedDocuments(documents)) : '';
+  useEffect(() => {
+    if (!desktop || !loaded) return;
+    watchDocuments(JSON.parse(watched)).catch(error => console.error('File watcher', error));
+  }, [watched, loaded]);
+  useEffect(() => {
+    if (!desktop || !loaded) return;
+    const check = () => { checkDocuments(watchedDocuments(documentsRef.current)).then(changes => applyDiskChangesRef.current(changes)).catch(() => {}); };
+    check();
+    const stops = [
+      listen<DiskChange>('document-changed', event => applyDiskChangesRef.current([event.payload])),
+      getCurrentWindow().onFocusChanged(({ payload: focused }) => { if (focused) check(); }),
+    ];
+    return () => { stops.forEach(stop => void stop.then(unlisten => unlisten())); };
+  }, [loaded]);
+
   const save = async (id = activeRef.current, saveAs = false, force = false): Promise<boolean> => {
     const doc = documentsRef.current.find(d => d.id === id);
     if (!doc || pendingSaves.current.has(id)) return false;
@@ -262,7 +282,7 @@ export default function App() {
     try {
       const result = await saveFile(doc, saveAs, force);
       if (!result) return false;
-      updateDocuments(docs => docs.map(d => d.id === id ? { ...d, name: result.name, path: result.path, version: result.version, savedContent: doc.content } : d));
+      updateDocuments(docs => docs.map(d => d.id === id ? { ...d, name: result.name, path: result.path, version: result.version, savedContent: doc.content, external: undefined } : d));
       notify(desktop || result.path ? `Saved ${result.name}` : `Saved a copy of ${result.name}`);
       await queueRecovery(currentSession.current);
       return true;
@@ -276,16 +296,58 @@ export default function App() {
       ]);
       if (choice === 'copy') return save(id, true);
       if (choice === 'overwrite') return save(id, false, true);
-      if (choice === 'reload' && doc.path) {
-        try {
-          const disk = await reloadFile(doc.path);
-          const copy = makeDocument({ ...disk, name: `${disk.name} (disk version)`, path: null });
-          updateDocuments(docs => [...docs, copy]); activate(copy.id);
-          notify('Opened the disk version in a separate tab. Your edits are still in the original tab.');
-        } catch (error) { notify(failureMessage(error), true); }
-      }
+      if (choice === 'reload') await openDiskCopy(doc);
     }
     return false;
+  };
+
+  /** Opens what is on disk in a separate, unsaved tab, next to the edits. */
+  const openDiskCopy = async (doc: DocumentState) => {
+    if (!doc.path) return;
+    try {
+      const disk = await reloadFile(doc.path);
+      const copy = makeDocument({ ...disk, name: `${disk.name} (disk version)`, path: null });
+      updateDocuments(docs => [...docs, copy]); activate(copy.id);
+      notify('Opened the disk version in a separate tab. Your edits are still in the original tab.');
+    } catch (error) { notify(failureMessage(error), true); }
+  };
+
+  /** Takes a change another app made: tabs without edits follow the file, tabs with edits show the banner. */
+  const applyDiskChanges = (changes: DiskChange[]) => {
+    for (const change of changes) {
+      for (const doc of documentsRef.current.filter(d => d.path === change.path && !pendingSaves.current.has(d.id))) {
+        const { doc: next, outcome } = resolveDiskChange(doc, change);
+        if (next === doc) continue;
+        if (outcome === 'reloaded') {
+          // One undo step, so ⌘Z brings back the text from before the reload.
+          const steps = history(doc); steps.breakGroup(); steps.record(next.content); steps.breakGroup();
+        }
+        updateDocuments(docs => docs.map(d => d.id === doc.id ? next : d));
+        if (outcome === 'reloaded' && doc.id === activeRef.current) notify(`Reloaded ${doc.name}: it changed in another app`);
+        if (outcome === 'flagged' && doc.id !== activeRef.current) notify(`${doc.name} ${change.version ? 'changed' : 'was removed'} outside Downwrite`);
+      }
+    }
+  };
+  const applyDiskChangesRef = useRef(applyDiskChanges); applyDiskChangesRef.current = applyDiskChanges;
+
+  /** The banner's choices for a tab whose file another app changed or removed. */
+  const resolveExternal = async (id: string, choice: 'keep' | 'disk' | 'compare' | 'save' | 'save-as') => {
+    const doc = documentsRef.current.find(d => d.id === id);
+    if (!doc?.external) return;
+    const external = doc.external;
+    if (choice === 'compare') return openDiskCopy(doc);
+    if (choice === 'save-as') return void await save(id, true);
+    // Saving over a removed file expects nothing on disk; the banner stays until the save works.
+    if (choice === 'save') { updateDocuments(docs => docs.map(d => d.id === id ? { ...d, version: null } : d)); return void await save(id); }
+    // Keeping these edits accepts the new disk version as the one the next save replaces.
+    if (choice === 'keep') return updateDocuments(docs => docs.map(d => d.id === id ? { ...d, version: external.version, external: undefined } : d));
+    if (!doc.path) return;
+    try {
+      const disk = await reloadFile(doc.path);
+      const steps = history(doc); steps.breakGroup(); steps.record(disk.content); steps.breakGroup();
+      updateDocuments(docs => docs.map(d => d.id === id ? { ...d, content: disk.content, savedContent: disk.content, version: disk.version, lineEnding: disk.lineEnding, bom: disk.bom, external: undefined } : d));
+      notify(`Loaded the disk version of ${doc.name}. Undo brings back your edits.`);
+    } catch (error) { notify(failureMessage(error), true); }
   };
 
   const approveDocumentClose = async (doc: DocumentState) => {
@@ -432,7 +494,7 @@ export default function App() {
   const activeHistory = history(active);
 
   return <div className="app-shell">
-    <WorkspaceChrome documents={documents} active={active} tabLayout={tabLayout} theme={theme} lineNumbers={lineNumbers} onLineNumbers={() => setLineNumbers(shown => !shown)} dark={dark} saving={saving} canUndo={activeHistory.canUndo} canRedo={activeHistory.canRedo} draftStatus={draftStatus} recovered={recovered} editorHandle={editorHandle} onActivate={activate} onClose={id => { void closeDocument(id); }} onNew={newDocument} onOpen={() => { void open(); }} recent={recent} onOpenRecent={path => { void openRecentFile(path); }} onClearRecent={clearRecentFiles} onSave={() => { void save(); }} onSaveAs={() => { void save(active.id, true); }} onChange={changeContent} onUndo={undo} onRedo={redo} onMode={switchMode} onVisualAnyway={editVisualAnyway} onTabLayout={setTabLayout} onTheme={setTheme} onShortcuts={() => setHelp(true)} onCheckUpdates={() => { void checkUpdates(false); }} onDismissRecovery={() => setRecovered(0)} focus={focus} settings={settings} onFocus={() => setFocus(on => !on)} onHideInterface={() => { void showInterface(false); }} onSettings={() => setSettingsOpen(true)} />
+    <WorkspaceChrome documents={documents} active={active} tabLayout={tabLayout} theme={theme} lineNumbers={lineNumbers} onLineNumbers={() => setLineNumbers(shown => !shown)} dark={dark} saving={saving} canUndo={activeHistory.canUndo} canRedo={activeHistory.canRedo} draftStatus={draftStatus} recovered={recovered} editorHandle={editorHandle} onActivate={activate} onClose={id => { void closeDocument(id); }} onNew={newDocument} onOpen={() => { void open(); }} recent={recent} onOpenRecent={path => { void openRecentFile(path); }} onClearRecent={clearRecentFiles} onSave={() => { void save(); }} onSaveAs={() => { void save(active.id, true); }} onChange={changeContent} onUndo={undo} onRedo={redo} onMode={switchMode} onVisualAnyway={editVisualAnyway} onTabLayout={setTabLayout} onTheme={setTheme} onShortcuts={() => setHelp(true)} onCheckUpdates={() => { void checkUpdates(false); }} onDismissRecovery={() => setRecovered(0)} onExternal={(choice: 'keep' | 'disk' | 'compare' | 'save' | 'save-as') => { void resolveExternal(active.id, choice); }} focus={focus} settings={settings} onFocus={() => setFocus(on => !on)} onHideInterface={() => { void showInterface(false); }} onSettings={() => setSettingsOpen(true)} />
     {interfaceHidden && <InterfaceReveal fullscreen={fullscreen} onShow={() => { void showInterface(true); }} />}
     {toast && <div className={`toast ${toast.error ? 'error' : ''}`} role="status">{toast.error ? <Circle size={15} /> : <Check size={15} />}<span>{toast.text}</span><button aria-label="Dismiss notification" onClick={() => setToast(null)}><X size={14} /></button></div>}
     {dialog && <SaveDialog dialog={dialog} finish={finishDialog} />}

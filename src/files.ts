@@ -46,6 +46,15 @@ export async function saveFile(doc: DocumentState, saveAs = false, force = false
   return { ...doc, path: null, version: null };
 }
 
+/** What is on disk for an open file: version is null when it was removed, document is null when it can't be opened. */
+export interface DiskChange { path: string; version: string | null; document: DiskDocument | null; error: string | null }
+export interface WatchedDocument { path: string; version: string | null }
+export const watchedDocuments = (docs: DocumentState[]): WatchedDocument[] => docs.flatMap(doc => doc.path ? [{ path: doc.path, version: doc.version }] : []);
+/** Tells the backend which files to watch for changes by other apps; it reports them as `document-changed`. */
+export const watchDocuments = (documents: WatchedDocument[]): Promise<void> => desktop ? invoke('watch_documents', { documents }) : Promise.resolve();
+/** Files that differ from the versions given, such as after another app saved them. */
+export const checkDocuments = (documents: WatchedDocument[]): Promise<DiskChange[]> => desktop && documents.length ? invoke('check_documents', { documents }) : Promise.resolve([]);
+
 export const reloadFile = (path: string): Promise<DiskDocument> => invoke('reload_document', { path });
 
 /** Recently opened and saved files, newest first. Desktop only; the backend keeps the list. */
