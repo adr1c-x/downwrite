@@ -130,7 +130,7 @@ export default function SettingsDialog(props: Props) {
 
         <Tabs.Panel value="about" className="settings-panel">
           <div className="settings-about">
-            <img src={`${import.meta.env.BASE_URL}downwrite.svg`} width={72} height={72} alt="" />
+            <img src={`${import.meta.env.BASE_URL}downwrite.png`} width={72} height={72} alt="" />
             <h2>Downwrite</h2>
             <p>Version {__DOWNWRITE_VERSION__}</p>
             {updatesSupported() && <Button variant="outline" size="sm" onClick={props.onCheckUpdates}>Check for Updates…</Button>}

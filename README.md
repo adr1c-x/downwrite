@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/downwrite.svg" width="128" height="128" alt="Downwrite icon">
+  <img src="src-tauri/icons/128x128@2x.png" width="128" height="128" alt="Downwrite icon">
 </p>
 
 <h1 align="center">Downwrite</h1>

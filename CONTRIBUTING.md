@@ -49,13 +49,21 @@ cargo test --manifest-path src-tauri/Cargo.toml
 
 ## App icon
 
-The source is `public/downwrite.svg`, and Windows uses `public/downwrite-windows.svg`, which fills more of the square. Regenerate the desktop icons with:
+The icon is a lit render: an orange tile with a raised cream corner mark (⌟). The 1024px masters are `src-tauri/icons/source/icon-macos.png` (macOS grid, also used for Linux) and `icon-windows.png` (fills more of the square, with smaller corners). Regenerate the desktop icons with:
 
 ```sh
-npm run tauri -- icon public/downwrite.svg
+npm run tauri -- icon src-tauri/icons/source/icon-macos.png
 ```
 
-Then run `npm run tauri -- icon public/downwrite-windows.svg -o <temp dir>` and copy `icon.ico`, `Square*Logo.png` and `StoreLogo.png` from it into `src-tauri/icons/`.
+Then run `npm run tauri -- icon src-tauri/icons/source/icon-windows.png -o <temp dir>` and copy `icon.ico`, `Square*Logo.png` and `StoreLogo.png` from it into `src-tauri/icons/`.
+
+On macOS 26 the app uses a Liquid Glass version, `src-tauri/icons/AppIcon.icon` (an Icon Composer document), compiled into `src-tauri/icons/Assets.car` and named by `CFBundleIconName` in `src-tauri/Info.plist`. After changing it, recompile with Xcode 26 or later:
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcrun actool src-tauri/icons/AppIcon.icon --compile <temp dir> --platform macosx --minimum-deployment-target 10.13 --app-icon AppIcon --output-partial-info-plist <temp dir>/partial.plist
+```
+
+and copy `Assets.car` from it into `src-tauri/icons/`. `public/downwrite.svg` (also `docs/downwrite.svg`) is the flat version for favicons, and `public/downwrite.png` is a 256px copy of the macOS master for the About tab.
 
 ## README screenshots
 

@@ -24,5 +24,12 @@
         }
       }
     ]
+  },
+  "bundle": {
+    "macOS": {
+      "files": {
+        "Resources/Assets.car": "icons/Assets.car"
+      }
+    }
   }
 }
