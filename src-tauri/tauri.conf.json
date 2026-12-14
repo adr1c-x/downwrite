@@ -41,6 +41,7 @@
   },
   "bundle": {
     "active": true,
+    "publisher": "adr1c",
     "targets": [
       "app"
     ],
