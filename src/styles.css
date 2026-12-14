@@ -162,7 +162,8 @@ kbd { font-family: inherit; color: var(--text-muted); white-space: nowrap; }
 :root[data-interface='hidden'] :is(.document-scroll, .cm-scroller) { scrollbar-width: none; }
 .interface-reveal { position: fixed; z-index: 30; top: 0; left: 0; right: 0; height: 52px; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 200ms ease; }
 .interface-reveal.visible { opacity: 1; pointer-events: auto; }
-.interface-reveal .window-controls { position: absolute; top: 0; right: 0; }
+/* Out of the flex flow, so it needs a height of its own: the title bar's, as when tabs are on top. */
+.interface-reveal .window-controls { position: absolute; top: 0; right: 0; height: calc(var(--tab-h) + 8px); }
 .interface-reveal kbd { margin-left: 8px; font-size: 11px; }
 
 /* Focus Mode (focus.ts): a mask fades the page away from the current line. It changes
