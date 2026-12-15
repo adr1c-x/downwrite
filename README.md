@@ -12,6 +12,8 @@
 <p align="center">
   <a href="https://github.com/adr1c-x/downwrite/releases/latest/download/Downwrite.dmg"><b>Download for macOS</b></a>
   ·
+  <a href="https://github.com/adr1c-x/downwrite/releases/latest/download/Downwrite-Setup.exe"><b>Download for Windows</b></a>
+  ·
   <a href="https://adr1c-x.github.io/downwrite/">Website</a>
   ·
   <a href="https://github.com/adr1c-x/downwrite/releases">All releases</a>
@@ -51,7 +53,7 @@ Downwrite is careful with the files it opens:
 | Platform | Status |
 | --- | --- |
 | **macOS** (Apple Silicon and Intel) | Signed and notarized. [Download the .dmg](https://github.com/adr1c-x/downwrite/releases/latest/download/Downwrite.dmg). The app checks for updates when it starts. |
-| **Windows 11** | An early installer is on the [releases page](https://github.com/adr1c-x/downwrite/releases). It isn't code-signed yet, so Windows will warn before running it. |
+| **Windows 11** (64-bit) | [Download the installer](https://github.com/adr1c-x/downwrite/releases/latest/download/Downwrite-Setup.exe). It installs for your user only, with no admin rights needed, and checks for updates when it starts. It isn't code-signed yet, so SmartScreen may warn the first time: choose **More info › Run anyway**. Signing through the SignPath Foundation is pending; see the [code signing policy](https://adr1c-x.github.io/downwrite/code-signing.html). |
 | **Linux** | No packages yet. [Build from source](#build-from-source). |
 
 ## Keyboard shortcuts

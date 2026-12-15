@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code signing policy and privacy — Downwrite</title>
+<meta name="description" content="How Downwrite's releases are built and signed, and what the app does and doesn't send over the network.">
+<link rel="icon" href="downwrite.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;family=Space+Grotesk:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FBF4E6;color:#1A1714;font-family:'Space Grotesk',system-ui,sans-serif;font-size:18px;line-height:1.55}
+a{color:#1A1714}a:hover{color:#A84300}
+a:focus-visible{outline:3px solid #1A1714;outline-offset:3px}
+.dw-display{font-family:'Archivo Black',Impact,sans-serif;font-weight:400;letter-spacing:-0.01em}
+header{border-bottom:3px solid #1A1714}
+.wrap{max-width:760px;margin:0 auto;padding:0 24px}
+header .wrap{padding-top:16px;padding-bottom:16px;max-width:1200px}
+main{padding:56px 0 88px}
+h1{margin:0 0 24px;font-size:clamp(34px,5vw,52px);line-height:1.05;text-transform:uppercase}
+h2{margin:48px 0 12px;font-size:26px;line-height:1.2}
+p,ul{margin:0 0 16px}
+li{margin-bottom:8px}
+.note{background:#FFFFFF;border:2px solid #1A1714;border-radius:12px;padding:20px 24px;margin:24px 0}
+code{font-size:0.9em}
+footer{border-top:3px solid #1A1714;padding:32px 0 48px;font-size:16px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a href="./" style="display: inline-flex; align-items: center; gap: 12px; text-decoration: none">
+      <svg width="40" height="40" viewBox="0 0 1024 1024" aria-hidden="true"><rect x="100" y="100" width="824" height="824" rx="185" fill="#F28C1A" stroke="#1A1714" stroke-width="40"></rect><path d="M670 400v280H390" fill="none" stroke="#FBF4E6" stroke-width="140" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      <span class="dw-display" style="font-size: 24px">Downwrite</span>
+    </a>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <h1 class="dw-display">Code signing policy</h1>
+
+    <p>Downwrite's Windows releases are to be signed with free code signing provided by <a href="https://signpath.io">SignPath.io</a>, with a certificate issued by the <a href="https://signpath.org">SignPath Foundation</a>.</p>
+
+    <div class="note">
+      <p style="margin: 0"><b>Status:</b> our application to the SignPath Foundation is pending. Until it's approved, the Windows installer is <b>not code-signed</b>, so Windows SmartScreen may warn the first time you run it. This page will say when signing starts.</p>
+    </div>
+
+    <p>The macOS app is signed with an Apple Developer ID and notarized by Apple. That signing doesn't involve SignPath.</p>
+
+    <h2>How releases are built</h2>
+    <p>Every release is built from the public source code at <a href="https://github.com/adr1c-x/downwrite">github.com/adr1c-x/downwrite</a> by the project's <a href="https://github.com/adr1c-x/downwrite/blob/main/.github/workflows/release.yml">GitHub Actions release workflow</a>. The workflow runs when a version tag is pushed. Releases aren't built on anyone's own computer, and nothing is added to them by hand. Each release first appears as a draft, and is published only after the maintainer has checked it.</p>
+    <p>Only files built from this repository are signed. Third-party components come in through the build as listed in the repository's <a href="https://github.com/adr1c-x/downwrite/blob/main/THIRD_PARTY_NOTICES.md">third-party notices</a>.</p>
+
+    <h2>Team roles</h2>
+    <ul>
+      <li><b>Committers and reviewers:</b> <a href="https://github.com/adr1c-x">adr1c</a></li>
+      <li><b>Approvers:</b> <a href="https://github.com/adr1c-x">adr1c</a></li>
+    </ul>
+    <p>Contributions from others arrive as pull requests and are reviewed before they're merged. Everyone with access to the repository or the signing setup must use multi-factor authentication.</p>
+
+    <h2 id="privacy">Privacy</h2>
+    <p>Downwrite has no accounts, analytics, telemetry or crash reporting. Your documents stay on your computer, and the app doesn't send them anywhere.</p>
+    <p>This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. In particular:</p>
+    <ul>
+      <li><b>Update checks.</b> When it starts, Downwrite asks GitHub whether a newer version exists by downloading a small file from this project's releases. Nothing about you or your documents is sent, but GitHub sees the request as it would any download. You can turn this off in Settings › Updates.</li>
+      <li><b>Images in your documents.</b> If a Markdown file links to an image on the web, Downwrite loads that image from where it's hosted, as any Markdown viewer would.</li>
+      <li><b>Links.</b> Links you click, such as the ones in Settings › About, open in your web browser.</li>
+    </ul>
+    <p>This website is hosted on GitHub Pages and loads its fonts from Google Fonts, so <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a> and <a href="https://policies.google.com/privacy">Google</a> can see your visit. It sets no cookies of its own.</p>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap" style="display: flex; gap: 24px; flex-wrap: wrap">
+    <a href="./">Home</a>
+    <a href="https://github.com/adr1c-x/downwrite">GitHub</a>
+    <a href="https://github.com/adr1c-x/downwrite/releases">Releases</a>
+    <a href="https://github.com/adr1c-x/downwrite/blob/main/LICENSE">MIT License</a>
+  </div>
+</footer>
+</body>
+</html>

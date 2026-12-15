@@ -63,6 +63,8 @@ jobs:
             - Hide Interface (⇧⌘H on Mac, Ctrl+Shift+H or F11 on Windows) goes full screen with nothing but the page. Press Esc to bring everything back.
             - A new Settings window (⌘, on Mac, Ctrl+, on Windows) for appearance, Focus Mode, updates, and making Downwrite your default Markdown app.
             - Downwrite notices when another app changes or removes an open file. Tabs without unsaved edits reload on their own; tabs with edits ask whether to keep yours or use the disk version.
+            - Windows now has a download on the website. The installer isn't code-signed yet, so SmartScreen may warn the first time you run it.
+            - A new app icon.
           releaseDraft: true
           args: ${{ matrix.args }} --config src-tauri/tauri.release.conf.json
 
@@ -84,3 +86,15 @@ jobs:
           # releases/latest/download/Downwrite.dmg for every version.
           cp "$dmg" Downwrite.dmg
           gh release upload "$GITHUB_REF_NAME" Downwrite.dmg --clobber
+
+      # A copy of the Windows installer with a fixed name, so the landing page can
+      # link to releases/latest/download/Downwrite-Setup.exe for every version.
+      - name: Attach the Windows installer under a fixed name
+        if: matrix.platform == 'windows-latest'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          exe=$(ls src-tauri/target/release/bundle/nsis/*-setup.exe)
+          cp "$exe" Downwrite-Setup.exe
+          gh release upload "$GITHUB_REF_NAME" Downwrite-Setup.exe --clobber

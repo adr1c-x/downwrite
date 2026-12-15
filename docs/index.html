@@ -321,6 +321,25 @@ button:focus-visible,a:focus-visible{outline:3px solid #1A1714;outline-offset:3p
   </section>
 
   <!-- ============ ALSO INCLUDED ============ -->
+  <section style="border-top: 3px solid #1A1714; background: #FFFFFF">
+    <div style="max-width: 1200px; margin: 0 auto; padding: 96px 24px; display: flex; flex-direction: column; gap: 40px">
+      <h2 class="dw-display" style="margin: 0; font-size: clamp(34px, 4vw, 52px); line-height: 1.02; text-transform: uppercase; max-width: 20ch">For when you just want to <span style="color: #F28C1A">write.</span></h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 20px">
+        <div style="background: #FBF4E6; border: 2px solid #1A1714; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+          <h3 style="margin: 0; font-size: 22px">Focus Mode</h3>
+          <p style="margin: 0; font-size: 16px; color: #3A332C">Keeps the line you're writing in the middle of the window and fades the rest. You choose how many lines stay visible.</p>
+        </div>
+        <div style="background: #FBF4E6; border: 2px solid #1A1714; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+          <h3 style="margin: 0; font-size: 22px">Hide the interface</h3>
+          <p style="margin: 0; font-size: 16px; color: #3A332C">Full screen with nothing but the page. Press Esc and everything's back.</p>
+        </div>
+        <div style="background: #FBF4E6; border: 2px solid #1A1714; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+          <h3 style="margin: 0; font-size: 22px">Keeps up with other apps</h3>
+          <p style="margin: 0; font-size: 16px; color: #3A332C">Edited a file somewhere else? Downwrite reloads it. If you've got unsaved changes, it asks before touching them.</p>
+        </div>
+      </div>
+    </div>
+  </section>
 
 
   <!-- ============ DOWNLOAD ============ -->
@@ -340,13 +359,16 @@ button:focus-visible,a:focus-visible{outline:3px solid #1A1714;outline-offset:3p
           </a>
         </div>
         <div style="background: #FBF4E6; border: 2px solid #1A1714; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
-          <h3 style="margin: 0; font-size: 22px">Windows &amp; Linux</h3>
-          <p style="margin: 0; font-size: 16px; color: #3A332C; flex: 1">Pre-built apps are coming soon. For now, you can build Downwrite from source with Node and Rust.</p>
-          <a href="https://github.com/adr1c-x/downwrite#build-from-source" style="display: flex; align-items: center; justify-content: center; gap: 10px; background: #FFFFFF; color: #1A1714; text-decoration: none; padding: 12px 20px; border: 2px solid #1A1714; border-radius: 10px; font-weight: 700; font-size: 18px; min-height: 44px; box-sizing: border-box">View build instructions</a>
+          <h3 style="margin: 0; font-size: 22px">Windows</h3>
+          <p style="margin: 0; font-size: 16px; color: #3A332C; flex: 1">Installer for Windows 11 (64-bit). Code signing through the SignPath Foundation is pending, so SmartScreen may warn the first time: choose <b>More info › Run anyway</b>. <a href="code-signing.html">Code signing policy</a></p>
+          <a href="https://github.com/adr1c-x/downwrite/releases/latest/download/Downwrite-Setup.exe" style="display: flex; align-items: center; justify-content: center; gap: 10px; background: #1A1714; color: #FBF4E6; text-decoration: none; padding: 14px 20px; border-radius: 10px; font-weight: 700; font-size: 18px; min-height: 44px; box-sizing: border-box">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 10l6 6 6-6M5 20h14"></path></svg>
+            Download .exe
+          </a>
         </div>
         <div style="background: #FBF4E6; border: 2px solid #1A1714; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
           <h3 style="margin: 0; font-size: 22px">Source code</h3>
-          <p style="margin: 0; font-size: 16px; color: #3A332C; flex: 1">View the code, report bugs, or send a pull request.</p>
+          <p style="margin: 0; font-size: 16px; color: #3A332C; flex: 1">View the code, report bugs, or send a pull request. On Linux, <a href="https://github.com/adr1c-x/downwrite#build-from-source">build it from source</a> for now.</p>
           <a href="https://github.com/adr1c-x/downwrite" style="display: flex; align-items: center; justify-content: center; gap: 10px; background: #FFFFFF; color: #1A1714; text-decoration: none; padding: 12px 20px; border: 2px solid #1A1714; border-radius: 10px; font-weight: 700; font-size: 18px; min-height: 44px; box-sizing: border-box">View on GitHub</a>
         </div>
       </div>
@@ -363,6 +385,8 @@ button:focus-visible,a:focus-visible{outline:3px solid #1A1714;outline-offset:3p
           <a href="https://github.com/adr1c-x/downwrite/releases">Releases</a>
           <a href="https://github.com/adr1c-x/downwrite/issues">Report a bug</a>
           <a href="https://github.com/adr1c-x/downwrite/blob/main/LICENSE">MIT License</a>
+          <a href="code-signing.html">Code signing policy</a>
+          <a href="code-signing.html#privacy">Privacy</a>
         </nav>
       </div>
     </div>
